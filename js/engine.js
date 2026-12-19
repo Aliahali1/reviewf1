@@ -1,0 +1,307 @@
+/* محرك العرض: تحجيم المسرح، المشاهد، الشخصيات، الحبل، الجسيمات، الكاميرا */
+(function () {
+  'use strict';
+  var W = 1600, H = 900;
+  var SPEED = /[?&]fast=1/.test(location.search) ? 0.08 : 1;   // وضع الاختبار السريع
+  var $ = function (id) { return document.getElementById(id); };
+  var stage = $('stage');
+
+  /* ---------- تحجيم المسرح ليملأ الشاشة كلعبة ---------- */
+  function fit() {
+    var s = Math.min(window.innerWidth / W, window.innerHeight / H);
+    stage.style.transform = 'translate(-50%,-50%) scale(' + s + ')';
+    document.documentElement.style.setProperty('--stage-scale', s);
+    var portrait = window.innerHeight > window.innerWidth * 1.15 && window.innerWidth < 900;
+    $('rotate-hint').classList.toggle('show', portrait);
+  }
+  window.addEventListener('resize', fit); fit();
+
+  /* ---------- المشاهد ---------- */
+  var current = null;
+  function show(id) {
+    var next = $(id);
+    if (current === next) return;
+    if (current) { current.classList.remove('active'); current.classList.add('leaving'); var c = current; setTimeout(function () { c.classList.remove('leaving'); }, 650); }
+    next.classList.add('active');
+    current = next;
+    document.body.dataset.scene = id;
+  }
+
+  /* ---------- الشخصيات ---------- */
+  var SPR = {
+    grip: { w: 236, h: 309, rope: 0.53 }, pull: { w: 251, h: 289, rope: 0.33 }, balance: { w: 252, h: 267, rope: 0.36 },
+    mud: { w: 273, h: 218 }, celebrate: { w: 192, h: 306 }, stand: { w: 173, h: 312 }
+  };
+  var SIZE = { front: 1.12, back: 0.95 };            // مقياس الارتفاع نسبةً للأبعاد الأصلية
+  var BASE = { front: 872, back: 812 };              // خط الأرض
+  var ANCHOR = { blue: { front: 1000, back: 1235 }, red: { front: 600, back: 365 } };
+  var crew = {};
+  ['blue', 'red'].forEach(function (t) {
+    crew[t] = {};
+    ['front', 'back'].forEach(function (s) {
+      var el = document.querySelector('.g[data-team="' + t + '"][data-slot="' + s + '"]');
+      crew[t][s] = { el: el, pose: 'grip', dx: 0, dy: 0, rot: 0 };
+    });
+  });
+
+  function setPose(team, pose, slot) {
+    (slot ? [slot] : ['front', 'back']).forEach(function (s) {
+      var c = crew[team][s];
+      if (c.pose === pose) return;
+      c.pose = pose;
+      c.el.src = 'assets/sprites/' + team + '-' + pose + '.webp';
+    });
+  }
+
+  var rope = { off: 0, target: 0, from: 0, t0: 0, dur: 1, ease: 'back', tension: 0, unit: 230 / 3 };
+  function setUnit(winTarget) { rope.unit = 235 / winTarget; }
+
+  function ease(t, kind) {
+    if (kind === 'back') { var c1 = 1.70158 * 1.2, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
+    if (kind === 'in') return t * t * t;
+    return 1 - Math.pow(1 - t, 3);
+  }
+  function moveRope(toSteps, dur, kind) {
+    rope.from = rope.off; rope.target = toSteps * rope.unit; rope.t0 = performance.now(); rope.dur = (dur || 900) * SPEED; rope.ease = kind || 'back';
+  }
+  function snapRope(steps) { rope.off = rope.from = rope.target = steps * rope.unit; }
+
+  function layout(now) {
+    if (rope.off !== rope.target) {
+      var t = Math.min(1, (now - rope.t0) / rope.dur);
+      rope.off = rope.from + (rope.target - rope.from) * ease(t, rope.ease);
+      if (t >= 1) rope.off = rope.target;
+    }
+    var jit = rope.tension ? (Math.sin(now / 28) * rope.tension) : 0;
+    var pts = {};
+    ['blue', 'red'].forEach(function (t) {
+      ['back', 'front'].forEach(function (s) {
+        var c = crew[t][s], sp = SPR[c.pose], k = SIZE[s];
+        var w = sp.w * k, h = sp.h * k;
+        var ax = ANCHOR[t][s] + rope.off + c.dx + (s === 'front' ? jit : jit * 0.6);
+        var left = t === 'blue' ? ax : ax - w;
+        var top = BASE[s] - h + c.dy;
+        var breathe = 1 + Math.sin(now / 420 + (t === 'blue' ? 0 : 1.7) + (s === 'back' ? 0.9 : 0)) * 0.008;
+        c.el.style.width = w + 'px'; c.el.style.height = h + 'px';
+        c.el.style.transform = 'translate(' + left.toFixed(1) + 'px,' + top.toFixed(1) + 'px)' +
+          (t === 'red' ? ' scaleX(-1)' : '') + ' rotate(' + c.rot + 'deg) scaleY(' + breathe.toFixed(4) + ')';
+        if (sp.rope != null) pts[t + s] = { x: ax + (t === 'blue' ? 6 : -6), y: top + h * sp.rope };
+        c.box = { x: left, y: top, w: w, h: h };
+      });
+    });
+    drawRope(pts, now);
+  }
+
+  /* ---------- الحبل ---------- */
+  var rc = $('rope').getContext('2d');
+  function ropePath(points) {
+    rc.beginPath();
+    rc.moveTo(points[0].x, points[0].y);
+    for (var i = 1; i < points.length - 1; i++) {
+      var mx = (points[i].x + points[i + 1].x) / 2, my = (points[i].y + points[i + 1].y) / 2;
+      rc.quadraticCurveTo(points[i].x, points[i].y, mx, my);
+    }
+    var l = points[points.length - 1]; rc.lineTo(l.x, l.y);
+  }
+  function drawRope(p, now) {
+    rc.clearRect(0, 0, W, H);
+    if (!p.bluefront || !p.redfront) return;
+    var rf = p.redfront, bf = p.bluefront;
+    var sag = 7 - Math.min(6, rope.tension * 2) + Math.sin(now / 600) * 1.5;
+    var midX = (rf.x + bf.x) / 2, midY = (rf.y + bf.y) / 2 + sag;
+    var pts = [];
+    var rb = p.redback || { x: rf.x - 230, y: rf.y + 30 }, bb = p.blueback || { x: bf.x + 230, y: bf.y + 30 };
+    pts.push(rb); pts.push({ x: (rb.x + rf.x) / 2, y: (rb.y + rf.y) / 2 + 3 }); pts.push(rf);
+    pts.push({ x: midX, y: midY });
+    pts.push(bf); pts.push({ x: (bb.x + bf.x) / 2, y: (bb.y + bf.y) / 2 + 3 }); pts.push(bb);
+    pts.push({ x: bb.x + 120, y: BASE.back + 6 });
+    // ظل
+    rc.save(); rc.translate(0, 70); rc.globalAlpha = 0.18; rc.filter = 'blur(6px)';
+    rc.lineWidth = 18; rc.strokeStyle = '#000'; rc.lineCap = 'round'; ropePath(pts); rc.stroke(); rc.restore();
+    // جسم الحبل
+    rc.lineCap = 'round'; rc.lineJoin = 'round';
+    rc.lineWidth = 16; rc.strokeStyle = '#5e3f1a'; ropePath(pts); rc.stroke();
+    rc.lineWidth = 12; rc.strokeStyle = '#a77a40'; ropePath(pts); rc.stroke();
+    // الجدائل
+    rc.lineWidth = 12; rc.strokeStyle = '#d2a868'; rc.setLineDash([4, 7]); rc.lineDashOffset = -rope.off * 0.9;
+    ropePath(pts); rc.stroke(); rc.setLineDash([]);
+    rc.lineWidth = 2.5; rc.strokeStyle = 'rgba(255,236,200,.4)';
+    rc.save(); rc.translate(0, -4); ropePath(pts); rc.stroke(); rc.restore();
+    // شريط المنتصف
+    var fx = midX, fy = midY;
+    rc.save(); rc.translate(fx, fy);
+    var sway = Math.sin(now / 260) * 0.08 + rope.tension * 0.02 * Math.sin(now / 40);
+    rc.rotate(sway);
+    var g = rc.createLinearGradient(-14, 0, 14, 0); g.addColorStop(0, '#8d0f1d'); g.addColorStop(0.5, '#e23343'); g.addColorStop(1, '#8d0f1d');
+    rc.fillStyle = g;
+    rc.beginPath(); rc.moveTo(-15, -12); rc.lineTo(15, -12); rc.lineTo(13, 62); rc.lineTo(0, 52); rc.lineTo(-13, 62); rc.closePath(); rc.fill();
+    rc.fillStyle = '#c22232'; rc.fillRect(-17, -14, 34, 16);
+    rc.restore();
+    // خط المنتصف على الأرض
+  }
+
+  /* ---------- الجسيمات ---------- */
+  var fxc = $('fx').getContext('2d'), parts = [];
+  function emit(kind, x, y, n, opt) {
+    opt = opt || {};
+    for (var i = 0; i < n; i++) {
+      var a = (opt.angle != null ? opt.angle : -Math.PI / 2) + (Math.random() - 0.5) * (opt.spread || Math.PI);
+      var sp = (opt.speed || 6) * (0.4 + Math.random() * 0.8);
+      parts.push({
+        k: kind, x: x + (Math.random() - 0.5) * (opt.w || 20), y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        life: 1, decay: opt.decay || (0.012 + Math.random() * 0.02), s: (opt.size || 8) * (0.5 + Math.random()),
+        c: opt.colors ? opt.colors[(Math.random() * opt.colors.length) | 0] : '#fff', g: opt.gravity != null ? opt.gravity : 0.25,
+        r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3
+      });
+    }
+  }
+  function drawParts() {
+    fxc.clearRect(0, 0, W, H);
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var p = parts[i];
+      p.x += p.vx; p.y += p.vy; p.vy += p.g; p.vx *= 0.985; p.life -= p.decay; p.r += p.vr;
+      if (p.life <= 0) { parts.splice(i, 1); continue; }
+      fxc.globalAlpha = Math.max(0, Math.min(1, p.life * 1.4));
+      fxc.fillStyle = p.c;
+      if (p.k === 'star') {
+        fxc.save(); fxc.translate(p.x, p.y); fxc.rotate(p.r); star(fxc, p.s); fxc.restore();
+      } else if (p.k === 'mud') {
+        fxc.beginPath(); fxc.ellipse(p.x, p.y, p.s, p.s * 0.75, p.r, 0, Math.PI * 2); fxc.fill();
+      } else if (p.k === 'ring') {
+        fxc.strokeStyle = p.c; fxc.lineWidth = 6 * p.life; fxc.beginPath(); fxc.arc(p.x, p.y, (1 - p.life) * p.s, 0, Math.PI * 2); fxc.stroke();
+      } else {
+        fxc.beginPath(); fxc.arc(p.x, p.y, p.s * (1.6 - p.life * 0.6), 0, Math.PI * 2); fxc.fill();
+      }
+    }
+    fxc.globalAlpha = 1;
+  }
+  function star(c, s) {
+    c.beginPath();
+    for (var i = 0; i < 10; i++) { var r = i % 2 ? s * 0.45 : s, a = i * Math.PI / 5 - Math.PI / 2; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    c.closePath(); c.fill();
+  }
+
+  /* ---------- قصاصات الاحتفال (فوق كل المشاهد) ---------- */
+  var cfc = $('confetti').getContext('2d'), conf = [], confUntil = 0;
+  function confetti(ms) {
+    confUntil = performance.now() + (ms || 4000);
+  }
+  function drawConfetti(now) {
+    if (now < confUntil && conf.length < 260) {
+      for (var i = 0; i < 6; i++) conf.push({ x: Math.random() * W, y: -20, vx: (Math.random() - 0.5) * 2, vy: 2 + Math.random() * 3, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.25, w: 8 + Math.random() * 8, h: 4 + Math.random() * 6, c: ['#ffd34d', '#ff5a6e', '#4da3ff', '#5ee0a0', '#c38cff', '#ffffff'][(Math.random() * 6) | 0] });
+    }
+    cfc.clearRect(0, 0, W, H);
+    for (var j = conf.length - 1; j >= 0; j--) {
+      var p = conf[j]; p.x += p.vx + Math.sin((now + j * 50) / 300) * 0.8; p.y += p.vy; p.r += p.vr;
+      if (p.y > H + 30) { conf.splice(j, 1); continue; }
+      cfc.save(); cfc.translate(p.x, p.y); cfc.rotate(p.r); cfc.fillStyle = p.c; cfc.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2))); cfc.restore();
+    }
+  }
+
+  /* ---------- الكاميرا ---------- */
+  var cam = $('cam'), shakeUntil = 0, shakeAmp = 0, zoom = { s: 1, x: 800, y: 600, ts: 1, tx: 800, ty: 600 };
+  function shake(ms, amp) { shakeUntil = performance.now() + ms; shakeAmp = amp || 10; }
+  function focus(x, y, s) { zoom.tx = x; zoom.ty = y; zoom.ts = s; }
+  function camTick(now) {
+    zoom.s += (zoom.ts - zoom.s) * 0.06; zoom.x += (zoom.tx - zoom.x) * 0.06; zoom.y += (zoom.ty - zoom.y) * 0.06;
+    var sx = 0, sy = 0;
+    if (now < shakeUntil) { var k = (shakeUntil - now) / 400; sx = (Math.random() - 0.5) * shakeAmp * Math.min(1, k); sy = (Math.random() - 0.5) * shakeAmp * Math.min(1, k); }
+    cam.style.transformOrigin = zoom.x + 'px ' + zoom.y + 'px';
+    cam.style.transform = 'translate(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px) scale(' + zoom.s.toFixed(4) + ')';
+  }
+
+  /* ---------- الحلقة ---------- */
+  var running = true;
+  function loop(now) {
+    if (document.body.dataset.scene === 'sc-arena') { layout(now); camTick(now); }
+    drawParts(); drawConfetti(now);
+    if (running) requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms * SPEED); }); }
+
+  /* ---------- مقاطع الحركة ---------- */
+  var feet = function (t, s) { var b = crew[t][s].box || { x: 0, y: 0, w: 0, h: 0 }; return { x: b.x + b.w / 2, y: b.y + b.h - 8 }; };
+
+  async function pullAnim(team, toSteps, half) {
+    var other = team === 'blue' ? 'red' : 'blue';
+    rope.tension = 3;
+    SFX.play('creak');
+    await wait(380);
+    setPose(team, 'pull'); setPose(other, 'balance');
+    rope.tension = 1.2;
+    SFX.play('pull');
+    moveRope(toSteps, half ? 800 : 1000, 'back');
+    ['front', 'back'].forEach(function (s) {
+      var f = feet(team, s);
+      emit('dust', f.x, f.y, half ? 10 : 18, { colors: ['rgba(214,190,140,.9)', 'rgba(170,140,95,.8)'], speed: 3, size: 10, gravity: -0.02, decay: 0.02, w: 60 });
+    });
+    shake(300, half ? 4 : 8);
+    await wait(half ? 900 : 1150);
+    rope.tension = 0;
+    setPose(other, 'grip');
+    await wait(250);
+    setPose(team, 'grip');
+  }
+
+  async function boutAnim(winner) {
+    var loser = winner === 'blue' ? 'red' : 'blue';
+    var dir = winner === 'blue' ? 1 : -1;
+    setPose(winner, 'pull'); setPose(loser, 'balance');
+    rope.tension = 2; SFX.play('pull');
+    moveRope(rope.target / rope.unit + dir * 1.2, 700, 'out');
+    await wait(650);
+    // سقوط في الطين
+    var lf = crew[loser].front;
+    setPose(loser, 'mud', 'front');
+    lf.dx = (winner === 'blue' ? 353 : -353) - rope.target; lf.dy = -18;
+    rope.tension = 0;
+    SFX.play('splash'); shake(600, 18);
+    var mx = 800, my = 800;
+    emit('mud', mx, my, 70, { colors: ['#5b3a1c', '#6e4722', '#7f5530', '#4a2e15'], speed: 13, size: 11, gravity: 0.45, spread: Math.PI * 0.9, decay: 0.012, w: 160 });
+    emit('ring', mx, my + 20, 2, { colors: ['rgba(120,80,40,.6)'], speed: 0, size: 260, gravity: 0, decay: 0.02 });
+    focus(mx, 700, 1.12);
+    await wait(500);
+    setPose(winner, 'celebrate');
+    ['front', 'back'].forEach(function (sl) { crew[winner][sl].dx = -rope.target * 0.75; });
+    SFX.play('cheer');
+    emit('star', crew[winner].front.box.x + 100, crew[winner].front.box.y, 24, { colors: ['#ffd34d', '#fff2a8'], speed: 8, size: 10, gravity: 0.15 });
+  }
+  async function boutReset() {
+    focus(800, 600, 1);
+    ['blue', 'red'].forEach(function (t) { ['front', 'back'].forEach(function (s) { crew[t][s].dx = 0; crew[t][s].dy = 0; }); setPose(t, 'grip'); });
+    moveRope(0, 900, 'out');
+    await wait(900);
+  }
+
+  function burst(color, x, y) {
+    emit('ring', x, y, 1, { colors: [color], speed: 0, size: 420, gravity: 0, decay: 0.022 });
+    emit('star', x, y, 28, { colors: [color, '#ffffff', '#ffe27a'], speed: 11, size: 11, gravity: 0.18, spread: Math.PI * 2, decay: 0.016 });
+  }
+
+  /* ---------- الروبوت الحكم ---------- */
+  function refPose(p) { var i = document.querySelector('#ref-robot img'); i.src = 'assets/sprites/robot-' + p + '.webp'; }
+
+  /* ---------- كتابة متتابعة ---------- */
+  function typeText(el, text, cps) {
+    el.textContent = '';
+    var i = 0, id = el._tw = (el._tw || 0) + 1;
+    return new Promise(function (res) {
+      (function step() {
+        if (el._tw !== id) return res();
+        i += Math.max(1, Math.round((cps || 60) / 30));
+        el.textContent = text.slice(0, i);
+        if (SPEED < 1) i = text.length;
+        if (i < text.length) setTimeout(step, 33); else res();
+      })();
+    });
+  }
+
+  window.ENGINE = {
+    show: show, setPose: setPose, setUnit: setUnit, moveRope: moveRope, snapRope: snapRope,
+    pullAnim: pullAnim, boutAnim: boutAnim, boutReset: boutReset, burst: burst, emit: emit, confetti: confetti,
+    shake: shake, focus: focus, refPose: refPose, typeText: typeText, wait: wait, fit: fit,
+    _rope: rope, _crew: crew, setRunning: function (v) { running = v; if (v) requestAnimationFrame(loop); }
+  };
+})();

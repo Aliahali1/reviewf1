@@ -1,59 +1,258 @@
-<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>شدّي الحبل نحو التفوق</title>
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
-:root{--bg:#101a35;--panel:#19294b;--blue:#1976d2;--red:#9e2945;--gold:#ffd36d;--green:#37d49b}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#294878,#101a35 55%,#080e1d);color:#f7f9ff;font-family:Cairo,Arial,sans-serif}.wrap{max-width:1100px;margin:auto;padding:18px}.hero,.panel{border:1px solid #ffffff25;border-radius:20px;overflow:hidden;background:#142344eF;box-shadow:0 15px 40px #0005}.hero{position:relative;min-height:260px;margin-bottom:16px}.hero img{position:absolute;width:100%;height:100%;object-fit:cover;filter:brightness(.45)}.hero div{position:relative;padding:26px}.hero h1{font-size:clamp(25px,4vw,42px);margin:0}.hero p{max-width:650px}.panel{padding:18px;margin:14px 0}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.team{border-radius:15px;padding:12px;background:#ffffff0d}.team img{width:100%;height:115px;object-fit:cover;border-radius:10px}.blue{border:1px solid #399cff}.red{border:1px solid #d95874}.score{font-size:30px;font-weight:900}.bar{height:7px;background:#ffffff20;border-radius:9px;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,#45dfff,#ffd36d)}button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:11px 17px;cursor:pointer;margin:4px 0}.gold{background:linear-gradient(135deg,#ffe49b,#d49a38);color:#32230c}.ghost{background:#ffffff13;color:white;border:1px solid #ffffff30}.option{display:block;text-align:right;width:100%;background:#ffffff0d;color:white;border:1px solid #ffffff28;margin:8px 0;line-height:1.8}.option:hover{border-color:#68cfff}.option:disabled{opacity:.8}.good{border-color:var(--green)!important;background:#37d49b18!important}.bad{border-color:#e56a80!important;background:#e56a8018!important}.feedback{padding:14px;border-radius:14px;background:#ffffff0d;border:1px solid #ffffff2a;line-height:1.9;margin-top:12px}.feedback.good{border-color:var(--green)}.small{color:#b9c6df;font-size:12px}.hidden{display:none}.rope{height:8px;background:linear-gradient(90deg,#a97c48,#f0d59b,#9b6b3c);border-radius:9px;position:relative;margin:20px 10px}.marker{position:absolute;left:50%;top:-8px;width:8px;height:24px;background:var(--gold);border-radius:8px;transition:left .5s}.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.scene{position:relative;min-height:130px;border-radius:14px;overflow:hidden;border:1px solid #ffffff30;background:#0c1730}.scene img{width:100%;height:145px;object-fit:cover;display:block}.scene b{position:absolute;bottom:0;right:0;left:0;padding:8px 10px;background:linear-gradient(transparent,#080e1ddd);font-size:13px}.robotshot{display:flex;align-items:center;gap:14px}.robotshot img{width:110px;height:110px;object-fit:contain;border-radius:12px;background:#101c37}@media(max-width:700px){.gallery{grid-template-columns:repeat(2,1fr)}}.foot{text-align:center;color:#aab8d2;font-size:12px;padding:18px}@media(max-width:700px){.row{grid-template-columns:1fr}.hero{min-height:330px}}
-</style>
-<div class="wrap"><header style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b>🏆 TUG OF KNOWLEDGE</b><a href="teacher.html" style="color:#ffe49b;text-decoration:none;font-weight:800">🔐 صفحة المعلمة</a></header>
-<section class="hero"><img src="assets/main-arena.webp"><div><p style="color:#ffd36d">المهارات الرقمية · ثالث متوسط · الفصل الدراسي الأول</p><h1>شدّي الحبل نحو التفوق!</h1><p>20 تحدياً معرفياً. تعلّمي من المحاولة، وصححي فهمك، وساعدي فريقك على التقدم.</p><button class="gold" id="start">ابدئي المنافسة</button></div></section>
-<section class="panel"><h3>ساحة المنافسة</h3><div class="row"><div class="team blue"><b>🔵 الفريق الأزرق</b><div class="score" id="bs">0</div><img src="assets/blue-team.webp"></div><div class="team red"><b>🔴 الفريق الأحمر</b><div class="score" id="rs">0</div><img src="assets/red-team.webp"></div></div><div class="rope"><i class="marker" id="marker"></i></div><div class="small" id="status">ابدئي اللعبة لبدء التحدي.</div></section>
-<section class="panel"><h3>عالم اللعبة</h3><div class="gallery">
-<div class="scene"><img src="assets/rope-ground.webp" alt="منطقة شد الحبل"><b>منطقة شد الحبل</b></div>
-<div class="scene"><img src="assets/victory-arena.webp" alt="ساحة الفوز"><b>ساحة الفوز والاحتفال</b></div>
-<div class="scene"><img src="assets/robot-stage.webp" alt="منصة الروبوت"><b>منصة الروبوت</b></div>
-<div class="scene"><img src="assets/feedback-scene.webp" alt="مشهد التغذية الراجعة"><b>مشهد التغذية الراجعة</b></div>
-<div class="scene"><img src="assets/mud-pit.webp" alt="حفرة الطين"><b>حفرة الطين</b></div>
-<div class="scene"><img src="assets/main-arena.webp" alt="ساحة المنافسة"><b>ساحة المنافسة الرئيسية</b></div>
-</div><div class="robotshot" style="margin-top:12px"><img src="assets/robot-mascot.webp" alt="الروبوت التعليمي"><div><b>الروبوت المساعد</b><p class="small">يرافق الفريقين في السؤال والتلميح والتصحيح والاحتفال.</p></div></div></section><section class="panel"><div style="display:flex;justify-content:space-between"><b id="round">التحدي المعرفي</b><b id="turn">بانتظار البداية</b></div><div class="bar"><i id="progress" style="width:0"></i></div><div id="q" style="font-size:20px;font-weight:900;line-height:1.8"></div><div id="opts"></div><div id="fb" class="feedback hidden" aria-live="polite"></div><button id="hint" class="ghost hidden">💡 أظهري التلميح</button><button id="next" class="gold hidden">التالي ←</button></section>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1530">
+<title>شدّي الحبل نحو التفوق! | Tug of Knowledge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;700;800&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<div id="letterbox"></div>
 
-<div class="foot">«كل إجابة تقربنا من المعرفة، وحتى الخطأ يقودنا إلى التفوق»</div></div>
-<script>
-const Q=[
-['mcq','أيّ من العبارات التالية يصف «هجوم الفدية» وصفًا دقيقًا؟',['وصول غير مصرح به إلى الخادم أو الشبكة.','برنامج ضار يقفل الجهاز أو يمنع الوصول إلى ملفاته لابتزاز الضحية مالياً.','استخدام اختراق البيانات والاختراق الأمني بالمعنى نفسه.','الاحتفاظ بملفات تعريف الارتباط وتاريخ التصفح.'],1,'هجوم الفدية','يستهدف هجوم الفدية ابتزاز الضحية عبر قفل الجهاز أو منع الوصول إلى الملفات.',['هذا يصف وصولاً غير مصرح به، وليس هجوم الفدية.','','اختراق البيانات لا يستخدم بالتناوب مع الاختراق الأمني؛ لكل منهما معنى مختلف.','هذه بيانات يجمعها المتصفح وليست هجوماً.'],'فكري في الهجوم الذي يمنع فتح الملفات ثم يطلب المال.'],
-['mcq','ما الخطر الأمني الذي يمكن أن تسببه النوافذ المنبثقة؟',['تمنع أدوات الحظر جميع استخداماتها.','يقتصر استخدامها على المعلنين.','تثبيت تطبيقات ضارة أو برنامج لتسجيل ضغطات المفاتيح.','تعديل إعدادات الخصوصية تلقائياً لحماية الجهاز.'],2,'مخاطر النوافذ المنبثقة','قد تستغل النوافذ المنبثقة لتثبيت تطبيقات ضارة أو برامج تسجيل ضغطات المفاتيح.',['أدوات الحظر لا تمنع جميع الاستخدامات.','هذا يحصرها في المعلنين فقط.','','إعدادات الخصوصية ليست وظيفة للنوافذ المنبثقة.'],'لا تنظري إليها كإعلان فقط؛ فكري فيما قد تثبته.'],
-['mcq','أي المهام التالية يندرج ضمن صيانة قاعدة البيانات؟',['ربط الجداول بالمفتاح الأساسي فقط.','النسخ الاحتياطي ومراقبة الأداء وتحديث الهيكلة.','تحديد الغرض قبل إنشاء قاعدة البيانات.','إنشاء علاقة رأس برأس.'],1,'صيانة قاعدة البيانات','تشمل الصيانة النسخ الاحتياطي ومراقبة الأداء لضمان سلامة البيانات واستمراريتها.',['هذا يصف وظيفة المفتاح الأساسي.','','هذا يصف خطوة البدء في إنشاء قاعدة بيانات.','هذا نوع علاقة وليس مهمة صيانة.'],'الصيانة متابعة سلامة قاعدة البيانات بعد إنشائها.'],
-['mcq','ماذا يحدث عند تمكين التتالي في العلاقة بين الجداول؟',['تحذف السجلات ذات الصلة تلقائياً عند حذف سجل الجدول الأساسي.','يمنع الحفاظ على دقة البيانات.','يمنع الاستعلامات من جمع جداول متعددة.','يقتصر التقرير على جدول واحد.'],0,'تمكين التتالي','لا تبقى سجلات فرعية مرتبطة بسجل أساسي محذوف.',['','التكامل المرجعي يحافظ على الدقة وليس العكس.','الاستعلامات تجمع بيانات من جداول متعددة.','التقارير لا تقتصر على جدول واحد.'],'ماذا يحدث للسجلات التابعة عند حذف السجل الأساسي؟'],
-['mcq','ما الفائدة الرئيسية من فرز البيانات في تقارير Access؟',['حفظ الاستعلام.','تصفية سجلات وفق معايير.','تنظيم البيانات وتسهيل ملاحظة الأنماط والاتجاهات.','ربط سجل بأكثر من سجل.'],2,'فرز البيانات في التقارير','الفرز ينظم البيانات لتسهيل العثور على المعلومات وتحليلها.',['هذا يصف حفظ الاستعلام.','هذا يصف وظيفة التصفية.','','هذا يصف علاقة رأس بأطراف.'],'الفرز يرتب البيانات، أما التصفية فتختار سجلات بشروط.'],
-['mcq','ما الدور الذي تؤديه أسواق السلع الافتراضية (Virtual Goods)؟',['بيع أجهزة مادية مع الإعفاء من الضرائب.','تقديم خدمات أو منتجات تعزز فرص التبرع للحالات المحتاجة.','أسواق موجهة للمورد مثل eBay.','أداة LocalWP عبر الإنترنت لإنشاء المتاجر.'],1,'أسواق السلع الافتراضية','مسار رقمي يقدم خدمات أو منتجات تعزز فرص التبرع الفردي.',['التسوق عبر الإنترنت ليس معفى من الضرائب.','','eBay من الأسواق المستقلة.','LocalWP ليست أداة عبر الإنترنت لإنشاء متجر.'],'ابحثي عن الخيار المرتبط بالخدمات الرقمية والتبرع.'],
-['mcq','ما ميزة PayPal عند تحويل الأموال إلى طرف ثالث؟',['لا توجد رسوم مطلقاً.','يعتمد على NFC فقط.','تحويل الأموال مع الحفاظ على سرية معلومات المشتري.','تحويل https إلى http لتسريع الدفع.'],2,'ميزة PayPal','يوفر PayPal حماية إضافية بإخفاء البيانات المالية للمشتري عن الطرف الثالث.',['توجد رسوم ولا يعفى البائع منها دائماً.','هذا يصف NFC.','','http اتصال غير آمن بعكس https.'],'فكري في حماية بيانات الدفع.'],
-['mcq','أي مؤشر يعد إشارة ثقة في المتجر الإلكتروني؟',['تخفيضات ضخمة وتصميم رديء.','بدء الرابط بـ http.','التحقق بواسطة Visa وNorton Seal.','البقاء مسجلة بعد الطلب.'],2,'إشارات الثقة والأمان','Visa وNorton Seal من إشارات الثقة في التعاملات المالية.',['هذه علامات تحذيرية للاحتيال.','http يدل على اتصال غير آمن.','','يجب تسجيل الخروج بعد الطلب أو تحديث البيانات.'],'ابحثي عن علامات تحقق موثوقة لا علامات تحذير.'],
-['mcq','ما أثر استيراد جميع الدوال من مكتبة Python؟',['العينات الخارجية دائماً موثقة.','زيادة حجم البرنامج دون حاجة.','منع إعادة استخدام الكود.','إلغاء تثبيت المكتبة القياسية.'],1,'استيراد الدوال في Python','استيراد جميع الدوال دفعة واحدة قد يزيد حجم البرنامج دون حاجة فعلية.',['العينات الخارجية ليست دائماً موثقة.','','المكتبات مصممة لإعادة الاستخدام.','مكتبة Python القياسية تثبت مع Python.'],'استيراد ما لا يحتاجه البرنامج قد يزيد حجمه.'],
-['mcq','في tkinter: ما قيمة outline لرسم مستطيل أصفر بإطار أحمر وخلفية زرقاء؟',['blue','yellow','red','tkinter'],2,'خصائص الرسم في tkinter','fill يحدد لون التعبئة، وoutline يحدد لون الإطار.',['blue لون خلفية Canvas.','yellow لون التعبئة الداخلية.','','tkinter اسم المكتبة وليس لوناً.'],'fill للداخل وoutline للحد الخارجي.'],
-['tf','إذا لم تحذفي بيانات التصفح دورياً فسيعمل المتصفح أو الجهاز ببطء.',[],true,'بيانات التصفح وأداء الجهاز','حذف بيانات التصفح دورياً يحافظ على سرعة المتصفح وكفاءة الجهاز.','تراكم البيانات قد يؤدي إلى بطء المتصفح والجهاز.','فكري في أثر تراكم بيانات التصفح.'],
-['tf','يتم استخدام مصطلح اختراق البيانات بالتناوب مع مصطلح الاختراق الأمني.',[],false,'الفرق بين الاختراقين','لكل من اختراق البيانات والاختراق الأمني معنى ومجال محدد.','لا يستخدم المصطلحان بالتناوب؛ فلكل منهما معنى مختلف.','هل المصطلحان يعنيان الشيء نفسه تماماً؟'],
-['tf','لا يستطيع رؤية ما تنشرين عبر الإنترنت إلا أصدقاؤك ومتابعوك.',[],false,'خصوصية النشر عبر الإنترنت','قد يصل ما ينشر عبر الإنترنت إلى أشخاص آخرين حسب إعدادات الخصوصية والمشاركة.','قد يصل المحتوى إلى أشخاص خارج قائمة الأصدقاء والمتابعين.','هل يمكن إعادة مشاركة المحتوى؟'],
-['tf','العلاقات بين الجداول ضرورية لاستخراج البيانات ذات الصلة من جداول مختلفة.',[],true,'العلاقات بين الجداول','العلاقات والمفاتيح تربط الجداول وتمكن استخراج بيانات مترابطة.','العلاقات أساس ربط الجداول واستخراج البيانات ذات الصلة.','كيف تستفيد قاعدة البيانات من ربط الجداول؟'],
-['tf','فرض التكامل المرجعي إعداد يتسبب في عدم الحفاظ على دقة البيانات.',[],false,'فرض التكامل المرجعي','التكامل المرجعي يحافظ على دقة البيانات والتطابق بين الجداول.','العبارة خطأ؛ التكامل المرجعي يهدف إلى الحفاظ على الدقة.','انتبهي إلى كلمة عدم.'],
-['tf','حفظ الاستعلام يتيح إعادة استخدامه دون إعادة إنشائه، مما يوفر الوقت والجهد.',[],true,'حفظ الاستعلامات','حفظ الاستعلام يسهل تشغيله لاحقاً دون إعادة إنشائه.','العبارة صحيحة؛ الحفظ يوفر الوقت والجهد.','ما فائدة حفظ الاستعلام؟'],
-['tf','جنرال إلكتريك (General Electric) أحد أمثلة الأسواق الموجهة للمورد.',[],false,'أنواع الأسواق الإلكترونية','وفق إجابة اختبر نفسك في المرجع، لا تعد General Electric مثالاً للأسواق الموجهة للمورد.','العبارة خطأ وفق إجابة اختبر نفسك في المرجع.','راجعي تصنيف الأسواق والأمثلة الواردة في المنهج.'],
-['tf','إذا بدأ رابط الموقع بـ http بدلاً من https فهذا يعني أنه اتصال آمن.',[],false,'HTTPS والاتصال الآمن','الحرف s في https يرمز إلى الاتصال الآمن المشفر.','http يعني اتصالاً غير آمن وغير مشفر.','انتبهي إلى حرف s الإضافي.'],
-['tf','بعد تقديم الطلبات أو تحديث بيانات الحساب يجب الخروج من المتجر الإلكتروني كإجراء أمني.',[],true,'تسجيل الخروج الآمن','تسجيل الخروج يحمي الحساب والبيانات المالية من الاستخدام غير المصرح به.','العبارة صحيحة؛ ترك الحساب مفتوحاً يعرض البيانات للخطر.','هل الأفضل ترك الحساب مفتوحاً بعد الشراء؟'],
-['tf','المكتبة البرمجية منظمة بحيث يمكن استخدامها بواسطة برامج متعددة ذات طبيعة مختلفة.',[],true,'إعادة استخدام المكتبات البرمجية','تنظيم المكتبات بشكل مستقل يتيح إعادة استخدام الكود في مشاريع متنوعة.','العبارة صحيحة؛ يمكن لبرامج متعددة الاستفادة من المكتبة نفسها.','ما فائدة تنظيم الكود في مكتبة مستقلة؟']
-];
-const SHEETS_ENDPOINT='https://script.google.com/macros/s/AKfycbxbQ-ei6TS3JbhL5ydtliEn3zP2RZtb_NI0vMdXONirI_9sqLxQKZ0wlSoWtEj9RF5T/exec';
-let i=0,attempt=1,locked=false,blue=0,red=0,bm=0,rm=0,records=[],events=[],currentTeam='blue';
-const sessionId='TUG-'+Date.now();
-function sendEventAutomatically(event){
-  const payload={sessionId,events:[event]};
-  fetch(SHEETS_ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
-    .then(()=>{$('sync').textContent='الإرسال التلقائي يعمل؛ تم إرسال طلب حفظ المحاولة إلى Google Sheets.';})
-    .catch(()=>{$('sync').textContent='تعذر إرسال محاولة حالياً. ستبقى بيانات الجولة في هذه الصفحة؛ تحققي من نشر Apps Script وصلاحياته.';});
-}
-const $=x=>document.getElementById(x);
-function stats(){ $('bs').textContent=blue;$('rs').textContent=red;$('ind').textContent=records.filter(x=>x.status==='مستقل').length;$('sup').textContent=records.filter(x=>x.status==='مدعوم').length;$('rev').textContent=records.filter(x=>x.status==='مراجعة').length;$('tries').textContent=events.length;$('marker').style.left=(50+Math.max(-40,Math.min(40,(bm-rm)*7)))+'%';}
-function begin(){ $('start').disabled=true;load();}
-function load(){if(i>=20){finish();return}attempt=1;locked=false;currentTeam=i%2===0?'blue':'red';const q=Q[i];$('round').textContent='السؤال '+(i+1)+' / 20';$('turn').textContent='دور '+(currentTeam==='blue'?'الفريق الأزرق':'الفريق الأحمر');$('status').textContent='أجيبي عن السؤال، ثم اقرئي التغذية الراجعة قبل الانتقال.';$('progress').style.width=(i/20*100)+'%';$('q').textContent=q[1];$('opts').innerHTML='';$('fb').classList.add('hidden');$('hint').classList.add('hidden');$('next').classList.add('hidden');let opts=q[0]==='tf'?['صح','خطأ']:q[2];opts.forEach((v,n)=>{let b=document.createElement('button');b.className='option';b.textContent=(q[0]==='tf'?(n?'✕ ':'✓ '):String.fromCharCode(65+n)+') ')+v;b.onclick=()=>answer(n,b);$('opts').append(b)});stats();}
-function answer(n,button){if(locked)return;const q=Q[i],ok=q[0]==='tf'?(n===0)===q[3]:n===q[3];const event={questionId:i+1,concept:q[4],team:currentTeam,attempt,choice:q[0]==='tf'?(n===0?'صح':'خطأ'):q[2][n]||'',correct:ok,timestamp:new Date().toISOString(),masteryStatus:ok?(attempt===1?'إتقان مستقل':'إتقان مدعوم'):(attempt===1?'محاولة أولى - يحتاج تلميح':'يحتاج إلى مراجعة')};
-events.push(event);sendEventAutomatically(event);button.classList.add(ok?'good':'bad');if(ok){locked=true;records.push({id:i+1,concept:q[4],status:attempt===1?'مستقل':'مدعوم',team:currentTeam});if(currentTeam==='blue'){blue++;bm+=attempt===1?1:.5}else{red++;rm+=attempt===1?1:.5}$('fb').className='feedback good';$('fb').innerHTML='<b>'+(attempt===1?'أحسنتِ! إجابة صحيحة':'رائع! صححتِ فهمك')+'</b><p>'+q[5]+'</p><small>المفهوم: '+q[4]+' · '+(attempt===1?'نقطة معرفة وحركة كاملة':'نقطة تعلم ونصف حركة')+'</small>';$('next').classList.remove('hidden');$('next').textContent=i===19?'إنهاء وعرض التقرير':'السؤال التالي ←';$('next').onclick=()=>{i++;load()};}else if(attempt===1){$('fb').className='feedback';let reason=q[0]==='tf'?q[6]:(q[7][n]||'راجعي الفكرة المرتبطة بالسؤال.');$('fb').innerHTML='<b>ليس تماماً! دعينا نكتشف الفكرة معاً</b><p>'+reason+'</p><small>المفهوم: '+q[4]+'</small>';$('hint').classList.remove('hidden');$('hint').onclick=()=>{$('fb').innerHTML+='<p><b>تلميح:</b> '+(q[0]==='tf'?q[7]:q[8])+'</p><p>لديك فرصة أخرى لإثبات فهمك.</p>';attempt=2;$('hint').classList.add('hidden');[...$('opts').children].forEach(b=>{b.disabled=false;b.classList.remove('bad','good')});};}else{locked=true;records.push({id:i+1,concept:q[4],status:'مراجعة',team:currentTeam});$('fb').className='feedback';$('fb').innerHTML='<b>المعرفة تتطور بالمحاولة</b><p>الإجابة الصحيحة: '+(q[0]==='tf'?(q[3]?'صح':'خطأ'):q[2][q[3]])+'</p><p>'+q[5]+'</p><p>لم تُخصم نقاط سابقة، وسيظهر المفهوم في قائمة المراجعة.</p>';$('next').classList.remove('hidden');$('next').textContent=i===19?'إنهاء وعرض التقرير':'السؤال التالي ←';$('next').onclick=()=>{i++;load()};}stats();}
-function finish(){ $('round').textContent='اكتملت المنافسة';$('turn').textContent='🏆 أحسنتنّ';$('progress').style.width='100%';$('q').innerHTML='<h2>انتهت الجولة!</h2><p>الأزرق: '+blue+' نقطة معرفة · الأحمر: '+red+' نقطة معرفة</p><p>كل إجابة قرّبتكن من المعرفة.</p><h3>مفاهيم تحتاج إلى مراجعة</h3>'+records.filter(x=>x.status==='مراجعة').map(x=>'<p>'+x.concept+'</p>').join('');$('opts').innerHTML='';$('fb').classList.add('hidden');$('next').classList.add('hidden');stats();}
-$('start').onclick=begin;
-</script></html>
+<main id="stage" aria-live="polite">
+
+  <!-- ========== 1. شاشة البداية ========== -->
+  <section class="scene" id="sc-title" data-bg="main-arena">
+    <div class="bg" style="background-image:url(assets/bg/main-arena.webp)"></div>
+    <div class="shade title-shade"></div>
+    <div class="light-rays"></div>
+    <img class="title-robot float" src="assets/sprites/robot-wave.webp" alt="الروبوت مقدّم المسابقة">
+    <div class="title-girls">
+      <img class="tg red" src="assets/sprites/red-stand.webp" alt="">
+      <img class="tg blue" src="assets/sprites/blue-stand.webp" alt="">
+    </div>
+    <div class="logo">
+      <div class="logo-kicker">TUG OF KNOWLEDGE</div>
+      <h1 class="logo-title"><span>شدّي الحبل</span><span class="logo-sub">نحو التفوق!</span></h1>
+      <div class="logo-rope"><i></i><b></b><i></i></div>
+      <p class="logo-meta">المهارات الرقمية · الثالث المتوسط · الفصل الدراسي الأول</p>
+    </div>
+    <div class="title-actions">
+      <button class="btn btn-gold btn-xl" id="btn-play"><span>ابدئي التحدي</span></button>
+      <button class="btn btn-glass" id="btn-continue" hidden>متابعة المباراة المحفوظة</button>
+    </div>
+    <p class="motto">«كل إجابة تقربنا من المعرفة، وحتى الخطأ يقودنا إلى التفوق»</p>
+    <div class="credit">المعلمة: عالية اليامي</div>
+  </section>
+
+  <!-- ========== 2. تعريف الفريقين ========== -->
+  <section class="scene" id="sc-teams">
+    <div class="bg" style="background-image:url(assets/bg/rope-ground.webp)"></div>
+    <div class="shade"></div>
+    <h2 class="scene-title">الفريقان في الساحة</h2>
+    <div class="team-card team-blue" id="card-blue">
+      <div class="tc-img" style="background-image:url(assets/sprites/blue-group.webp)"></div>
+      <div class="tc-body"><b class="tc-name" data-team-name="blue">الفريق الأزرق</b><span>يبدأ الجولة الأولى</span></div>
+    </div>
+    <div class="vs-badge"><span>VS</span></div>
+    <div class="team-card team-red" id="card-red">
+      <div class="tc-img" style="background-image:url(assets/sprites/red-group.webp)"></div>
+      <div class="tc-body"><b class="tc-name" data-team-name="red">الفريق الأحمر</b><span>يجيب في الجولة الثانية</span></div>
+    </div>
+    <div class="rules">
+      <div class="rule"><i>①</i>20 جولة تتناوب فيها الفرق على الإجابة</div>
+      <div class="rule"><i>②</i>إجابة صحيحة من أول مرة = <b>حركة حبل كاملة</b></div>
+      <div class="rule"><i>③</i>إجابة صحيحة بعد التلميح = <b>نصف حركة</b></div>
+      <div class="rule"><i>④</i>الخطأ لا يخصم شيئاً، بل يفتح فرصة للتعلّم</div>
+      <div class="rule"><i>⑤</i><span id="rule-target">3 حركات ناجحة تكسب الشوط وتُسقط المنافس في الطين!</span></div>
+    </div>
+    <button class="btn btn-gold btn-lg" id="btn-to-arena">إلى الساحة ←</button>
+  </section>
+
+  <!-- ========== 3–5، 7–8. ساحة المنافسة + السؤال + الإجابة الصحيحة + إعادة المحاولة + نقطة التعلم ========== -->
+  <section class="scene" id="sc-arena">
+    <div class="cam" id="cam">
+      <div class="bg arena-bg" style="background-image:url(assets/bg/main-arena.webp)"></div>
+      <div class="arena-sky-dim"></div>
+      <img class="mud" src="assets/bg/mud-sprite.webp" alt="حفرة الطين">
+      <div class="chalk chalk-c"></div>
+      <div class="ref-robot float" id="ref-robot"><img src="assets/sprites/robot-thumbs.webp" alt="الروبوت الحكم"><i class="hover-disc"></i></div>
+      <div class="crew" id="crew">
+        <img class="g red back"  data-team="red"  data-slot="back"  src="assets/sprites/red-grip.webp" alt="">
+        <img class="g blue back" data-team="blue" data-slot="back"  src="assets/sprites/blue-grip.webp" alt="">
+        <canvas id="rope" width="1600" height="900"></canvas>
+        <img class="g red front"  data-team="red"  data-slot="front" src="assets/sprites/red-grip.webp" alt="لاعبة الفريق الأحمر">
+        <img class="g blue front" data-team="blue" data-slot="front" src="assets/sprites/blue-grip.webp" alt="لاعبة الفريق الأزرق">
+      </div>
+      <canvas id="fx" width="1600" height="900"></canvas>
+    </div>
+
+    <!-- HUD -->
+    <header class="hud">
+      <div class="hud-team hud-blue" id="hud-blue">
+        <img class="hud-face" src="assets/sprites/blue-face4.webp" alt="">
+        <div class="hud-info">
+          <b data-team-name="blue">الفريق الأزرق</b>
+          <div class="hud-stats">
+            <span title="نقاط المعرفة (إجابة صحيحة من أول مرة)"><i class="ico ico-k"></i><em data-stat="blue.knowledge">0</em></span>
+            <span title="نقاط التعلم (إجابة صحيحة بعد التلميح)"><i class="ico ico-l"></i><em data-stat="blue.learning">0</em></span>
+            <span title="المفاهيم المتقنة"><i class="ico ico-m"></i><em data-stat="blue.mastered">0</em></span>
+          </div>
+        </div>
+        <div class="hud-bouts" title="الأشواط المكسوبة"><em data-stat="blue.bouts">0</em><small>أشواط</small></div>
+      </div>
+      <div class="hud-center">
+        <div class="round-pill" id="round-pill">الجولة 1 / 20</div>
+        <div class="tug-meter" id="tug-meter" aria-label="مؤشر شد الحبل">
+          <div class="tm-track"><div class="tm-ticks" id="tm-ticks"></div><div class="tm-flag" id="tm-flag"></div></div>
+        </div>
+      </div>
+      <div class="hud-team hud-red" id="hud-red">
+        <img class="hud-face" src="assets/sprites/red-face4.webp" alt="">
+        <div class="hud-info">
+          <b data-team-name="red">الفريق الأحمر</b>
+          <div class="hud-stats">
+            <span title="نقاط المعرفة"><i class="ico ico-k"></i><em data-stat="red.knowledge">0</em></span>
+            <span title="نقاط التعلم"><i class="ico ico-l"></i><em data-stat="red.learning">0</em></span>
+            <span title="المفاهيم المتقنة"><i class="ico ico-m"></i><em data-stat="red.mastered">0</em></span>
+          </div>
+        </div>
+        <div class="hud-bouts"><em data-stat="red.bouts">0</em><small>أشواط</small></div>
+      </div>
+    </header>
+
+    <div class="turn-banner" id="turn-banner"><span id="turn-text">دور الفريق الأزرق</span></div>
+
+    <!-- 4. بطاقة السؤال -->
+    <div class="qpanel" id="qpanel">
+      <div class="q-card">
+        <div class="q-head">
+          <span class="q-type" id="q-type">اختيار من متعدد</span>
+          <span class="q-attempt" id="q-attempt">المحاولة الأولى</span>
+        </div>
+        <p class="q-text" id="q-text"></p>
+        <div class="q-hint" id="q-hint" hidden><img src="assets/sprites/robotface3.webp" alt=""><span></span></div>
+      </div>
+      <div class="answers" id="answers"></div>
+      <div class="q-tools">
+        <button class="btn btn-glass btn-sm" id="btn-hint"><img src="assets/sprites/robotface2.webp" alt="">تلميح الروبوت</button>
+        <span class="q-tools-note" id="hint-note">التلميح يجعل المكافأة نصف حركة</span>
+      </div>
+    </div>
+
+    <!-- 5 / 8. بطاقة النتيجة داخل الساحة -->
+    <div class="result" id="result" hidden>
+      <div class="result-card">
+        <img class="result-robot" id="result-robot" src="assets/sprites/robot-party.webp" alt="">
+        <div class="result-body">
+          <div class="result-title" id="result-title"></div>
+          <div class="result-chips" id="result-chips"></div>
+          <p class="result-text" id="result-text"></p>
+          <button class="btn btn-gold" id="btn-result-next">متابعة ←</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8. وسام نقطة التعلم -->
+    <div class="medal" id="medal" hidden>
+      <div class="medal-disc"><span id="medal-icon">★</span></div>
+      <div class="medal-label" id="medal-label">نقطة تعلم +1</div>
+      <div class="medal-concept" id="medal-concept"></div>
+    </div>
+
+    <!-- إعلان الشوط -->
+    <div class="bout-banner" id="bout-banner" hidden><small>انتهى الشوط!</small><b id="bout-text"></b></div>
+  </section>
+
+  <!-- ========== منصة الروبوت: إعلان الجولة ========== -->
+  <section class="scene" id="sc-announce">
+    <div class="bg" style="background-image:url(assets/bg/robot-stage.webp)"></div>
+    <div class="announce-screen">
+      <div class="an-kicker" id="an-kicker">التحدي المعرفي</div>
+      <div class="an-round" id="an-round">الجولة 1</div>
+      <div class="an-team" id="an-team">دور الفريق الأزرق</div>
+      <div class="an-unit" id="an-unit"></div>
+    </div>
+    <img class="announce-robot" id="announce-robot" src="assets/sprites/robot-wave.webp" alt="الروبوت يعلن بداية التحدي">
+    <div class="speech speech-announce" id="announce-speech"></div>
+  </section>
+
+  <!-- ========== 6–7. مشهد التغذية الراجعة التصحيحية ========== -->
+  <section class="scene" id="sc-feedback">
+    <div class="bg" style="background-image:url(assets/bg/feedback-scene.webp)"></div>
+    <div class="fb-screen" id="fb-screen">
+      <div class="fb-steps" id="fb-steps"><i></i><i></i><i></i><i></i></div>
+      <div class="fb-title" id="fb-title"></div>
+      <div class="fb-content" id="fb-content"></div>
+    </div>
+    <img class="fb-robot" id="fb-robot" src="assets/sprites/robot-think.webp" alt="الروبوت المساعد التعليمي">
+    <div class="fb-actions"><button class="btn btn-gold btn-lg" id="btn-fb-next">التالي ←</button></div>
+  </section>
+
+  <!-- ========== 9. شاشة الفوز ========== -->
+  <section class="scene" id="sc-victory">
+    <div class="bg" style="background-image:url(assets/bg/victory-arena.webp)"></div>
+    <div class="victory-glow"></div>
+    <img class="v-girl v-left" id="v-left" src="assets/sprites/blue-celebrate.webp" alt="">
+    <img class="v-girl v-right" id="v-right" src="assets/sprites/blue-celebrate.webp" alt="">
+    <img class="v-robot" src="assets/sprites/robot-party.webp" alt="">
+    <div class="victory-panel">
+      <div class="v-kicker">نهاية المنافسة</div>
+      <div class="v-title" id="v-title"></div>
+      <div class="v-sub" id="v-sub"></div>
+      <div class="v-score" id="v-score"></div>
+      <button class="btn btn-gold btn-lg" id="btn-report">عرض التقرير النهائي ←</button>
+    </div>
+  </section>
+
+  <!-- ========== 10. التقرير النهائي ========== -->
+  <section class="scene" id="sc-report">
+    <div class="bg" style="background-image:url(assets/bg/robot-stage.webp)"></div>
+    <div class="shade dark"></div>
+    <div class="report" id="report"></div>
+  </section>
+
+  <canvas id="confetti" width="1600" height="900"></canvas>
+
+  <!-- أدوات عامة -->
+  <div class="sys">
+    <button class="sys-btn" id="btn-sound" title="الصوت" aria-label="الصوت">🔊</button>
+    <button class="sys-btn" id="btn-full" title="ملء الشاشة" aria-label="ملء الشاشة">⛶</button>
+    <button class="sys-btn" id="btn-teacher" title="لوحة المعلمة" aria-label="لوحة المعلمة">⚙</button>
+  </div>
+  <div class="sync-dot" id="sync-dot" title="حالة الحفظ في Google Sheets"></div>
+</main>
+
+<!-- ========== لوحة المعلمة ========== -->
+<div class="tp" id="tp" hidden>
+  <div class="tp-login" id="tp-login">
+    <div class="tp-login-card">
+      <img src="assets/sprites/robot-tablet.webp" alt="">
+      <h2>لوحة المعلمة – عالية اليامي</h2>
+      <p>أدخلي رمز الدخول. يتحقق منه الخادم (teacher_pin في خصائص Apps Script) ولا يُحفظ في الموقع.</p>
+      <input id="tp-pin" type="password" inputmode="numeric" autocomplete="off" placeholder="رمز الدخول">
+      <div class="tp-login-err" id="tp-login-err"></div>
+      <div class="tp-row"><button class="btn btn-gold" id="tp-login-btn">دخول</button><button class="btn btn-glass" id="tp-close-1">إغلاق</button></div>
+    </div>
+  </div>
+  <div class="tp-main" id="tp-main" hidden>
+    <header class="tp-head">
+      <h2>لوحة المعلمة – عالية اليامي</h2>
+      <nav class="tp-tabs" id="tp-tabs">
+        <button data-tab="game" class="on">اللعبة والإعدادات</button>
+        <button data-tab="reports">تقارير الأداء</button>
+        <button data-tab="misc">سجل المفاهيم الخاطئة</button>
+        <button data-tab="bank">بنك الأسئلة والتغذية الراجعة</button>
+        <button data-tab="qa">فحص الجودة</button>
+      </nav>
+      <button class="btn btn-glass btn-sm" id="tp-close">العودة إلى اللعبة ✕</button>
+    </header>
+    <div class="tp-body" id="tp-body"></div>
+  </div>
+</div>
+
+<div class="rotate-hint" id="rotate-hint">لأفضل تجربة، أديري الجهاز أفقياً ↻</div>
+
+<script src="js/config.js"></script>
+<script src="js/bank.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/game.js"></script>
+<script src="js/teacher.js"></script>
+</body>
+</html>
