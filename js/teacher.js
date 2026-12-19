@@ -73,7 +73,8 @@
       '<label><input type="checkbox" id="t-review"' + (s.reviewRound ? ' checked' : '') + '> جولة الإتقان بعد السؤال العشرين</label>' +
       '<label><input type="checkbox" id="t-sound"' + (s.sound ? ' checked' : '') + '> المؤثرات الصوتية</label>' +
       '<label><input type="checkbox" id="t-voice"' + (s.voice ? ' checked' : '') + '> صوت الروبوت (قراءة آلية' + (window.VOICE.available() ? '' : ' – لا يوجد صوت عربي في هذا المتصفح') + ')</label>' +
-      '<p class="tp-note">يُطبَّق شرط الفوز والفريق البادئ على المباراة الجديدة.</p></div>' +
+      '<label>مهلة قراءة السؤال قبل ظهور الخيارات</label><select id="t-delay">' + [0, 2, 3, 4, 5, 7, 10].map(function (n) { return '<option value="' + n + '"' + (+s.revealDelay === n ? ' selected' : '') + '>' + (n ? n + ' ثوانٍ' : 'بدون مهلة') + '</option>'; }).join('') + '</select>' +
+      '<p class="tp-note">يُطبَّق شرط الفوز والفريق البادئ ومهلة القراءة على المباراة الجديدة.</p></div>' +
       '<div class="tp-card"><h3>الحفظ</h3><button class="btn btn-gold btn-sm" id="t-save">حفظ الإعدادات محلياً</button><p class="tp-note" id="t-save-msg"></p>' +
       '<h3 style="margin-top:14px">Google Sheets</h3><p class="tp-note">تُرسل كل محاولة تلقائياً. محاولات تنتظر الإرسال: <b>' + ob.length + '</b></p>' +
       '<button class="btn btn-glass btn-sm" id="t-flush">إرسال المعلّق الآن</button></div>' +
@@ -81,7 +82,7 @@
     var target = s.winTarget;
     $('t-target').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; target = +b.dataset.n; Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); }); };
     $('t-save').onclick = function () {
-      G.saveSettings({ teamNames: { blue: $('t-blue').value.trim() || 'الفريق الأزرق', red: $('t-red').value.trim() || 'الفريق الأحمر' }, winTarget: target, startTeam: $('t-start-team').value, reviewRound: $('t-review').checked, sound: $('t-sound').checked, voice: $('t-voice').checked });
+      G.saveSettings({ teamNames: { blue: $('t-blue').value.trim() || 'الفريق الأزرق', red: $('t-red').value.trim() || 'الفريق الأحمر' }, winTarget: target, startTeam: $('t-start-team').value, reviewRound: $('t-review').checked, revealDelay: +$('t-delay').value, sound: $('t-sound').checked, voice: $('t-voice').checked });
       G.renameTeams();
       $('t-save-msg').textContent = 'حُفظت الإعدادات على هذا الجهاز ✓';
     };
@@ -199,12 +200,14 @@
   function renderBank() {
     var orig = window.TOK_BANK, merged = G.reloadBank(), ov = G.LS.get(G.KEYS.overrides, {}), src = window.TOK_BANK_SOURCE || {};
     var issues = L.validateBank(merged);
-    var html = (src.verified ? '' : '<div class="tp-warn">⚠ ' + esc(src.note) + ' الملف المرجعي: ' + esc(src.file) + '</div>') +
+    var html = (src.verified ? '<div class="tp-ok">✓ ' + esc(src.note) + ' الملف: ' + esc(src.file) + '</div>' : '<div class="tp-warn">⚠ ' + esc(src.note) + ' الملف المرجعي: ' + esc(src.file) + '</div>') +
       '<p class="tp-note">نص السؤال والخيارات ومفتاح الإجابة مقفلة ولا تُعدّل من هنا حفاظاً على المرجع. يمكنك تعديل التغذية الراجعة فقط، وتُحفظ على هذا الجهاز فوق البنك الأصلي.</p>';
     merged.forEach(function (q, idx) {
       var o = orig[idx], flags = issues.filter(function (x) { return x.id === q.questionId; });
       html += '<details class="qedit" data-id="' + q.questionId + '"><summary>' + q.questionId + ' · ' + (q.questionType === 'mcq' ? 'اختيار من متعدد' : 'صواب/خطأ') + ' · ' + esc(q.learningConcept) +
         (q.edited ? '<span class="edited">معدّل</span>' : '') + flags.map(function (f) { return '<span class="flag">' + esc(f.msg) + '</span>'; }).join('') + '<br><span style="font-weight:600">' + esc(q.questionText) + '</span></summary>' +
+        (q.code ? '<pre class="q-code" dir="ltr" style="font-size:14px">' + esc(q.code) + '</pre><div>' + esc(q.questionFollow || '') + '</div>' : '') +
+        (q.reference ? '<div class="tp-note">📖 ' + esc(q.reference) + '</div>' : '') +
         q.options.map(function (op, k) { return '<div class="opt' + (k === q.correctAnswer ? ' ok' : '') + '"><b>' + (k === q.correctAnswer ? '✓' : '•') + '</b> ' + esc(op) + '</div>'; }).join('') +
         field(q, o, 'correctFeedback', 'تفسير الإجابة الصحيحة (تغذية إثرائية)') +
         q.options.map(function (op, k) { if (k === q.correctAnswer) return ''; return '<label>تفسير المشتت «' + esc(op) + '»' + (ov[q.questionId] && ov[q.questionId].distractorFeedback && ov[q.questionId].distractorFeedback[k] ? ' <span class="edited">معدّل</span>' : '') + '</label><textarea data-f="d' + k + '">' + esc(q.distractorFeedback[k] || '') + '</textarea>'; }).join('') +

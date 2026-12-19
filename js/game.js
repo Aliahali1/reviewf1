@@ -13,6 +13,9 @@
 
   var settings = Object.assign(L.clone(L.DEFAULT_SETTINGS), LS.get(KEYS.settings, {}));
   settings.teamNames = Object.assign({}, L.DEFAULT_SETTINGS.teamNames, settings.teamNames || {});
+  settings.teamMembers = Object.assign({}, L.DEFAULT_SETTINGS.teamMembers, settings.teamMembers || {});
+  function parseMembers(t) { return String(t || '').split(/[،,\n]+/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 12); }
+  function membersOf(t) { return st && st.teams[t].members ? st.teams[t].members : []; }
   var BANK = [];
   var st = null;
   var busy = false;
@@ -103,7 +106,14 @@
     E.setUnit(st.settings.winTarget); E.snapRope(0);
     ['blue', 'red'].forEach(function (t) { E.setPose(t, 'grip'); });
     applyNames(); hud();
+    ['blue', 'red'].forEach(function (t) {
+      $('in-name-' + t).value = settings.teamNames[t];
+      $('in-members-' + t).value = settings.teamMembers[t] || '';
+    });
+    $('note-blue').textContent = st.settings.startTeam === 'blue' ? 'يبدأ الجولة الأولى' : 'يجيب في الجولة الثانية';
+    $('note-red').textContent = st.settings.startTeam === 'red' ? 'يبدأ الجولة الأولى' : 'يجيب في الجولة الثانية';
     E.show('sc-teams'); SFX.play('whoosh');
+    setTimeout(function () { $('in-name-blue').focus(); $('in-name-blue').select(); }, 700);
     VOICE.say('مرحباً بالفريقين في ساحة شدّ الحبل نحو التفوق');
   }
 
@@ -127,6 +137,7 @@
       $('an-kicker').textContent = 'اكتملت الجولات العشرون';
       $('an-round').textContent = 'جولة الإتقان';
       at.className = 'an-team'; at.textContent = st.reviewQueue.length + ' مفاهيم تنتظر فرصة جديدة';
+      $('an-members').textContent = '';
       $('an-unit').textContent = 'كل مفهوم يُتقَن الآن يمنح فريقه مكافأة إتقان إضافية';
       SFX.play('fanfare');
       await E.typeText($('announce-speech'), 'الأخطاء ليست نهاية الطريق! سنعود إلى المفاهيم التي احتاجت مراجعة.');
@@ -138,6 +149,7 @@
     $('an-kicker').textContent = st.phase === 'review' ? 'جولة الإتقان' : 'التحدي المعرفي';
     $('an-round').textContent = (st.phase === 'review' ? 'مراجعة ' : 'الجولة ') + n;
     at.className = 'an-team ' + team; at.textContent = 'دور ' + teamName(team);
+    $('an-members').textContent = membersOf(team).join(' · ');
     $('an-unit').textContent = 'المحور: ' + cq.unit + ' · ' + (cq.questionType === 'mcq' ? 'اختيار من متعدد' : 'صواب أو خطأ');
     SFX.play('drum');
     var lines = ['استعدّي يا ' + teamName(team) + '! التحدي يبدأ الآن.', 'ركّزي جيداً… الحبل ينتظر إجابتك!', 'فكّري بهدوء، فالمعرفة هي قوة الشد!', 'هيا يا ' + teamName(team) + '، أثبتي فهمك!'];
@@ -159,8 +171,8 @@
     tb.className = 'turn-banner ' + team; $('turn-text').textContent = 'دور ' + teamName(team);
     requestAnimationFrame(function () { tb.classList.add('show'); });
     setTimeout(function () { tb.classList.remove('show'); }, 2200);
-    renderQuestion();
     busy = false;
+    renderQuestion();
   }
 
   /* ---------- 4 و7. السؤال وإعادة المحاولة ---------- */
@@ -173,13 +185,39 @@
     else if (st.attempt === 2) { qa.textContent = 'المحاولة الثانية'; qa.className = 'q-attempt second'; }
     else { qa.textContent = 'المحاولة الأولى'; qa.className = 'q-attempt'; }
     $('q-text').textContent = cq.questionText;
+    $('q-code').hidden = !cq.code; $('q-code').textContent = cq.code || '';
+    $('q-follow').hidden = !cq.questionFollow;
+    $('q-follow').innerHTML = esc(cq.questionFollow || '').replace(/[A-Za-z_]+=&quot;[^&]*&quot;/g, function (m) { return '<bdi dir="ltr" class="code-inline">' + m + '</bdi>'; });
     var hintBox = $('q-hint');
     if (st.attempt === 2 || (st.hintUsed && st.phase === 'main')) { hintBox.hidden = false; hintBox.querySelector('span').textContent = cq.hint; }
     else hintBox.hidden = true;
     var canHint = st.phase === 'main' && st.attempt === 1 && !st.hintUsed;
-    $('btn-hint').hidden = !canHint; $('hint-note').hidden = !canHint;
-
     var box = $('answers'); box.innerHTML = '';
+    var rd = st.settings.revealDelay != null ? st.settings.revealDelay : settings.revealDelay;
+    var delay = st.attempt === 1 ? Math.max(0, Math.min(10, +rd || 0)) : 0;
+    var token = renderQuestion.token = (renderQuestion.token || 0) + 1;
+    $('btn-hint').hidden = true; $('hint-note').hidden = true;
+    if (!delay) { $('q-wait').hidden = true; buildAnswers(cq, box); $('btn-hint').hidden = !canHint; $('hint-note').hidden = !canHint; return Promise.resolve(); }
+    // مهلة قراءة السؤال قبل ظهور الخيارات
+    busy = true;
+    var wait = $('q-wait'), num = $('q-wait-n'), ring = wait.querySelector('.q-wait-ring');
+    wait.hidden = false;
+    return (async function () {
+      for (var sec = delay; sec > 0; sec--) {
+        if (renderQuestion.token !== token) return;
+        num.textContent = sec; ring.style.setProperty('--p', (100 * sec / delay) + '%');
+        SFX.play('tap');
+        await E.wait(1000);
+      }
+      if (renderQuestion.token !== token) return;
+      wait.hidden = true;
+      buildAnswers(cq, box);
+      $('btn-hint').hidden = !canHint; $('hint-note').hidden = !canHint;
+      busy = false;
+    })();
+  }
+
+  function buildAnswers(cq, box) {
     box.className = 'answers' + (cq.questionType === 'tf' ? ' tf' : '');
     cq.options.forEach(function (opt, i) {
       var b = document.createElement('button');
@@ -280,7 +318,15 @@
   /* ---------- 5 و8. بطاقة النتيجة ---------- */
   function chip(cls, text) { return '<span class="chip ' + cls + '">' + esc(text) + '</span>'; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  /* نص التغذية الراجعة: يحافظ على **التشديد** الوارد في المرجع */
+  function rich(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); }
+  function refNote(cq) { return cq.reference ? '<p class="fb-note fb-ref">📖 المرجع: ' + esc(cq.reference) + '</p>' : ''; }
 
+  /* في الصواب والخطأ: إذا كانت العبارة خاطئة وأجابت الطالبة «خطأ» تُعرض الصياغة الصحيحة للمفهوم */
+  function tfCorrection(cq) {
+    if (cq.questionType !== 'tf' || cq.correctAnswer !== 1 || !cq.correctiveExplanation) return '';
+    return '<span class="sub">✎ ' + rich(cq.correctiveExplanation) + '</span>';
+  }
   function resultCard(res) {
     var cq = res.q, card = document.querySelector('.result-card'), robot = $('result-robot');
     var title, chips = '', text = '';
@@ -288,17 +334,17 @@
       card.className = 'result-card'; robot.src = 'assets/sprites/robot-party.webp';
       title = 'أحسنتِ! إجابة صحيحة';
       chips = chip('k', '+1 نقطة معرفية') + chip('p', 'حركة حبل كاملة') + chip('m', 'مفهوم متقن: ' + cq.learningConcept);
-      text = esc(cq.correctFeedback);
+      text = rich(cq.correctFeedback) + tfCorrection(cq);
     } else if (res.kind === 'correct-supported') {
       card.className = 'result-card amber'; robot.src = 'assets/sprites/robot-thumbs.webp';
       title = res.attempt === 2 ? 'رائع! لقد صححتِ فهمك' : 'أحسنتِ! وصلتِ إليها بمساعدة التلميح';
       chips = chip('l', '+1 نقطة تعلم') + chip('p', 'نصف حركة حبل') + chip('r', 'إتقان مدعوم: ' + cq.learningConcept);
-      text = esc(cq.correctFeedback) + (cq.correctiveExplanation && cq.correctiveExplanation !== cq.correctFeedback && cq.questionType === 'mcq' ? '<span class="sub">' + esc(cq.correctiveExplanation) + '</span>' : '');
+      text = rich(cq.correctFeedback) + tfCorrection(cq);
     } else {
       card.className = 'result-card violet'; robot.src = 'assets/sprites/robot-party.webp';
       title = 'أتقنتِ المفهوم في جولة المراجعة!';
       chips = chip('m', '+1 مكافأة إتقان') + chip('m', cq.learningConcept);
-      text = esc(cq.correctFeedback);
+      text = rich(cq.correctFeedback) + tfCorrection(cq);
     }
     $('result-title').textContent = title;
     $('result-chips').innerHTML = chips;
@@ -341,7 +387,7 @@
         '<p class="fb-note">المفهوم المستهدف: ' + esc(cq.learningConcept) + '</p>' });
     await fbStage({ step: 2, pose: 'book', title: 'لماذا هذا الاختيار غير دقيق؟', button: 'تلميح الروبوت ←',
       html: '<span class="lbl why">تحليل اختيارك</span>' +
-        (df ? '<p>' + esc(df) + '</p>' : '<p class="fb-note">لا يوجد تفسير مسجّل لهذا الاختيار في المرجع. (أُشير إليه في لوحة المعلمة للمراجعة)</p>') });
+        (df ? '<p>' + rich(df) + '</p>' : '<p class="fb-note">لا يوجد تفسير مسجّل لهذا الاختيار في المرجع. (أُشير إليه في لوحة المعلمة للمراجعة)</p>') + refNote(cq) });
     await fbStage({ step: 3, pose: 'idea', title: 'تلميح الروبوت', button: 'إلى المحاولة الثانية ←', sfx: 'hint',
       html: '<span class="lbl hint">تلميح</span><p>' + esc(cq.hint) + '</p><p class="fb-note">التلميح يوجّه تفكيرك ولا يكشف الإجابة.</p>' });
     await fbStage({ step: 4, pose: 'thumbs', title: 'لديك فرصة أخرى لإثبات فهمك', button: 'حاولي مرة أخرى ←', sfx: 'point',
@@ -352,18 +398,20 @@
 
   /* الحالة الرابعة: الخطأ في المحاولة الثانية (أو في جولة الإتقان) */
   async function finalTeach(cq, res) {
-    var expl = esc(cq.correctiveExplanation || cq.correctFeedback);
-    if (cq.correctFeedback && cq.correctFeedback !== cq.correctiveExplanation) expl += '<br>' + esc(cq.correctFeedback);
+    // في الاختيار من متعدد: التفسير الإثرائي للمفهوم. في الصواب والخطأ: التصحيح ثم الإثراء
+    var expl = cq.questionType === 'tf'
+      ? rich(cq.correctiveExplanation) + '</p><p>' + rich(cq.correctFeedback)
+      : rich(cq.correctFeedback);
     await fbStage({ step: 0, pose: 'book', title: 'المعرفة تتطور بالمحاولة', button: 'لماذا لم يكن اختياري صحيحاً؟ ←', sfx: 'soft',
       html: '<span class="lbl ok">الإجابة الصحيحة</span><span class="fb-quote good">' + esc(cq.options[cq.correctAnswer]) + '</span>' +
-        '<span class="lbl why">التفسير</span><p>' + expl + '</p>' });
+        '<span class="lbl why">التفسير</span><p>' + expl + '</p>' + refNote(cq) });
     var wrongs = (st.phase === 'review' ? [res.choice] : (st.outcomes[cq.questionId] || {}).choices || [res.choice])
       .filter(function (c, k, a) { return c !== cq.correctAnswer && a.indexOf(c) === k; });
     var html = wrongs.map(function (c) {
       var d = cq.distractorFeedback[c];
-      return '<span class="lbl pick">اخترتِ</span><span class="fb-quote bad">' + esc(cq.options[c]) + '</span><p>' + (d ? esc(d) : '<span class="fb-note">لا يوجد تفسير مسجّل لهذا الاختيار في المرجع.</span>') + '</p>';
+      return '<span class="lbl pick">اخترتِ</span><span class="fb-quote bad">' + esc(cq.options[c]) + '</span><p>' + (d ? rich(d) : '<span class="fb-note">لا يوجد تفسير مسجّل لهذا الاختيار في المرجع.</span>') + '</p>';
     }).join('');
-    if (cq.example) html += '<span class="lbl ex">مثال تطبيقي</span><p>' + esc(cq.example) + '</p>';
+    if (cq.example) html += '<span class="lbl ex">مثال تطبيقي</span><p>' + rich(cq.example) + '</p>';
     html += '<p>' + chip('r', 'حُفظ مفهوم «' + cq.learningConcept + '» في قائمة المراجعة') + '</p>' +
       '<p class="fb-note">لم تُخصم أي نقطة، ولم يتحرك الحبل لصالح أي فريق.' + (st.phase === 'main' && st.settings.reviewRound ? ' سيعود هذا المفهوم في جولة الإتقان.' : '') + '</p>';
     await fbStage({ step: 0, pose: 'thumbs', title: 'لماذا لم يكن الاختيار صحيحاً؟', button: 'متابعة ←', sfx: 'whoosh', html: html });
@@ -428,7 +476,7 @@
     var T = st.teams[t], s = sum.byTeam[t];
     var rev = Object.keys(sum.concepts).filter(function (c) { return sum.concepts[c].team === t && sum.concepts[c].status === 'review'; });
     var mast = Object.keys(sum.concepts).filter(function (c) { return sum.concepts[c].team === t && sum.concepts[c].status !== 'review'; });
-    return '<div class="rp-card ' + t + '"><h3>' + esc(teamName(t)) + '</h3>' + stackBar(s) +
+    return '<div class="rp-card ' + t + '"><h3>' + esc(teamName(t)) + '</h3>' + (T.members && T.members.length ? '<div class="rp-members">' + esc(T.members.join('، ')) + '</div>' : '') + stackBar(s) +
       '<div class="kv"><span>إتقان مستقل</span><b>' + s.independent + '</b><span>إتقان مدعوم</span><b>' + s.supported + '</b><span>أُتقن بعد المراجعة</span><b>' + s.reviewMastered + '</b><span>يحتاج إلى مراجعة</span><b>' + s.review + '</b>' +
       '<span>نقاط المعرفة · التعلم · الإتقان</span><b>' + T.knowledge + ' · ' + T.learning + ' · ' + T.masteryBonus + '</b><span>الأشواط · التلميحات</span><b>' + T.bouts + ' · ' + T.hints + '</b></div>' +
       '<h3 style="margin-top:10px">مفاهيم أتقنها الفريق</h3><ul class="clist">' + (mast.map(function (c) { return '<li>' + esc(c) + '<span class="tag" style="background:' + ({ independent: '#2fd38a', supported: '#5de8d0', reviewMastered: '#b58cff' }[sum.concepts[c].status]) + '">' + L.STATUS[sum.concepts[c].status] + '</span></li>'; }).join('') || '<li>—</li>') + '</ul>' +
@@ -464,7 +512,22 @@
   /* ---------- أزرار عامة ---------- */
   $('btn-play').addEventListener('click', function () { SFX.unlock(); SFX.play('tap'); newGame(); });
   $('btn-continue').addEventListener('click', function () { SFX.unlock(); resume(); });
-  $('btn-to-arena').addEventListener('click', function () { SFX.play('tap'); startRound(); });
+  $('btn-to-arena').addEventListener('click', function () {
+    if (!st) return;
+    SFX.play('tap');
+    ['blue', 'red'].forEach(function (t) {
+      var nm = $('in-name-' + t).value.trim() || L.DEFAULT_SETTINGS.teamNames[t];
+      var mem = $('in-members-' + t).value;
+      st.teams[t].name = nm; st.teams[t].members = parseMembers(mem);
+      settings.teamNames[t] = nm; settings.teamMembers[t] = mem.trim();
+    });
+    if (st.teams.blue.name === st.teams.red.name) st.teams.red.name += ' ٢';
+    st.settings.teamNames = L.clone(settings.teamNames);
+    LS.set(KEYS.settings, settings); save();
+    applyNames(); hud();
+    startRound();
+  });
+  ['in-name-blue', 'in-name-red'].forEach(function (id) { $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); if (id === 'in-name-blue') $('in-members-blue').focus(); else $('in-members-red').focus(); } }); });
   function soundIcon() { $('btn-sound').textContent = settings.sound ? '🔊' : '🔇'; }
   $('btn-sound').addEventListener('click', function () { settings.sound = !settings.sound; SFX.setEnabled(settings.sound); LS.set(KEYS.settings, settings); soundIcon(); });
   $('btn-full').addEventListener('click', function () {

@@ -16,6 +16,8 @@
 
   var DEFAULT_SETTINGS = {
     teamNames: { blue: 'الفريق الأزرق', red: 'الفريق الأحمر' },
+    teamMembers: { blue: '', red: '' },   // أسماء الطالبات تبقى على الجهاز ولا تُرسل إلى Google Sheets
+    revealDelay: 3,        // ثوانٍ بين ظهور السؤال وظهور الخيارات
     winTarget: 3,          // عدد الحركات الناجحة لكسب الشوط: 3 أو 5 أو 7
     startTeam: 'blue',
     reviewRound: true,     // جولة الإتقان بعد السؤال العشرين
@@ -72,7 +74,7 @@
   }
 
   function teamBlank(name) {
-    return { name: name, knowledge: 0, learning: 0, masteryBonus: 0, bouts: 0, hints: 0, mastered: [], reviewList: [] };
+    return { name: name, members: [], knowledge: 0, learning: 0, masteryBonus: 0, bouts: 0, hints: 0, mastered: [], reviewList: [] };
   }
 
   function newGame(bank, settings, sessionId) {

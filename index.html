@@ -43,15 +43,23 @@
   <section class="scene" id="sc-teams">
     <div class="bg" style="background-image:url(assets/bg/rope-ground.webp)"></div>
     <div class="shade"></div>
-    <h2 class="scene-title">الفريقان في الساحة</h2>
+    <h2 class="scene-title">اكتبي اسم كل فريق وأسماء طالباته</h2>
     <div class="team-card team-blue" id="card-blue">
       <div class="tc-img" style="background-image:url(assets/sprites/blue-group.webp)"></div>
-      <div class="tc-body"><b class="tc-name" data-team-name="blue">الفريق الأزرق</b><span>يبدأ الجولة الأولى</span></div>
+      <div class="tc-body">
+        <input class="tc-input" id="in-name-blue" maxlength="24" placeholder="اسم الفريق الأزرق" aria-label="اسم الفريق الأزرق">
+        <textarea class="tc-members" id="in-members-blue" rows="2" maxlength="300" placeholder="أسماء طالبات الفريق (اختياري): افصلي بين الأسماء بفاصلة أو سطر جديد" aria-label="أسماء طالبات الفريق الأزرق"></textarea>
+        <span class="tc-note" id="note-blue">يبدأ الجولة الأولى</span>
+      </div>
     </div>
     <div class="vs-badge"><span>VS</span></div>
     <div class="team-card team-red" id="card-red">
       <div class="tc-img" style="background-image:url(assets/sprites/red-group.webp)"></div>
-      <div class="tc-body"><b class="tc-name" data-team-name="red">الفريق الأحمر</b><span>يجيب في الجولة الثانية</span></div>
+      <div class="tc-body">
+        <input class="tc-input" id="in-name-red" maxlength="24" placeholder="اسم الفريق الأحمر" aria-label="اسم الفريق الأحمر">
+        <textarea class="tc-members" id="in-members-red" rows="2" maxlength="300" placeholder="أسماء طالبات الفريق (اختياري): افصلي بين الأسماء بفاصلة أو سطر جديد" aria-label="أسماء طالبات الفريق الأحمر"></textarea>
+        <span class="tc-note" id="note-red">يجيب في الجولة الثانية</span>
+      </div>
     </div>
     <div class="rules">
       <div class="rule"><i>①</i>20 جولة تتناوب فيها الفرق على الإجابة</div>
@@ -125,6 +133,9 @@
           <span class="q-attempt" id="q-attempt">المحاولة الأولى</span>
         </div>
         <p class="q-text" id="q-text"></p>
+        <pre class="q-code" id="q-code" dir="ltr" hidden></pre>
+        <p class="q-follow" id="q-follow" hidden></p>
+        <div class="q-wait" id="q-wait" hidden><div class="q-wait-ring"><span id="q-wait-n">3</span></div><b>اقرئي السؤال جيداً… الخيارات بعد لحظات</b></div>
         <div class="q-hint" id="q-hint" hidden><img src="assets/sprites/robotface3.webp" alt=""><span></span></div>
       </div>
       <div class="answers" id="answers"></div>
@@ -165,6 +176,7 @@
       <div class="an-kicker" id="an-kicker">التحدي المعرفي</div>
       <div class="an-round" id="an-round">الجولة 1</div>
       <div class="an-team" id="an-team">دور الفريق الأزرق</div>
+      <div class="an-members" id="an-members"></div>
       <div class="an-unit" id="an-unit"></div>
     </div>
     <img class="announce-robot" id="announce-robot" src="assets/sprites/robot-wave.webp" alt="الروبوت يعلن بداية التحدي">
