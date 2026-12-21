@@ -71,6 +71,7 @@
       '<div class="tp-card"><h3>شرط كسب الشوط</h3><p class="tp-note">عدد الحركات الناجحة التي يحتاجها الفريق ليسحب المنافس إلى حفرة الطين.</p>' +
       '<div class="seg" id="t-target">' + [3, 5, 7].map(function (n) { return '<button data-n="' + n + '" class="' + (s.winTarget === n ? 'on' : '') + '">' + n + '</button>'; }).join('') + '</div>' +
       '<label><input type="checkbox" id="t-review"' + (s.reviewRound ? ' checked' : '') + '> جولة الإتقان بعد السؤال العشرين</label>' +
+      '<label><input type="checkbox" id="t-balanced"' + (s.balanced !== false ? ' checked' : '') + '> ترتيب متوازن الصعوبة بين الفريقين (من السهل إلى الصعب)</label>' +
       '<label><input type="checkbox" id="t-sound"' + (s.sound ? ' checked' : '') + '> المؤثرات الصوتية</label>' +
       '<label><input type="checkbox" id="t-voice"' + (s.voice ? ' checked' : '') + '> صوت الروبوت (قراءة آلية' + (window.VOICE.available() ? '' : ' – لا يوجد صوت عربي في هذا المتصفح') + ')</label>' +
       '<label>مهلة قراءة السؤال قبل ظهور الخيارات</label><select id="t-delay">' + [0, 2, 3, 4, 5, 7, 10].map(function (n) { return '<option value="' + n + '"' + (+s.revealDelay === n ? ' selected' : '') + '>' + (n ? n + ' ثوانٍ' : 'بدون مهلة') + '</option>'; }).join('') + '</select>' +
@@ -82,7 +83,7 @@
     var target = s.winTarget;
     $('t-target').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; target = +b.dataset.n; Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); }); };
     $('t-save').onclick = function () {
-      G.saveSettings({ teamNames: { blue: $('t-blue').value.trim() || 'الفريق الأزرق', red: $('t-red').value.trim() || 'الفريق الأحمر' }, winTarget: target, startTeam: $('t-start-team').value, reviewRound: $('t-review').checked, revealDelay: +$('t-delay').value, sound: $('t-sound').checked, voice: $('t-voice').checked });
+      G.saveSettings({ teamNames: { blue: $('t-blue').value.trim() || 'الفريق الأزرق', red: $('t-red').value.trim() || 'الفريق الأحمر' }, winTarget: target, startTeam: $('t-start-team').value, reviewRound: $('t-review').checked, balanced: $('t-balanced').checked, revealDelay: +$('t-delay').value, sound: $('t-sound').checked, voice: $('t-voice').checked });
       G.renameTeams();
       $('t-save-msg').textContent = 'حُفظت الإعدادات على هذا الجهاز ✓';
     };
@@ -211,7 +212,9 @@
         q.options.map(function (op, k) { return '<div class="opt' + (k === q.correctAnswer ? ' ok' : '') + '"><b>' + (k === q.correctAnswer ? '✓' : '•') + '</b> ' + esc(op) + '</div>'; }).join('') +
         field(q, o, 'correctFeedback', 'تفسير الإجابة الصحيحة (تغذية إثرائية)') +
         q.options.map(function (op, k) { if (k === q.correctAnswer) return ''; return '<label>تفسير المشتت «' + esc(op) + '»' + (ov[q.questionId] && ov[q.questionId].distractorFeedback && ov[q.questionId].distractorFeedback[k] ? ' <span class="edited">معدّل</span>' : '') + '</label><textarea data-f="d' + k + '">' + esc(q.distractorFeedback[k] || '') + '</textarea>'; }).join('') +
-        field(q, o, 'hint', 'التلميح الموجّه') + field(q, o, 'correctiveExplanation', 'تفسير التصحيح النهائي') + field(q, o, 'example', 'مثال تطبيقي قصير (اختياري – غير موجود في المرجع)') +
+        '<label>مستوى الصعوبة (للموازنة بين الفريقين)</label><select data-f="difficulty">' + L.LEVELS.map(function (lv) { return '<option value="' + lv + '"' + (q.difficulty === lv ? ' selected' : '') + '>' + ({ easy: 'سهل ★', medium: 'متوسط ★★', hard: 'صعب ★★★' })[lv] + '</option>'; }).join('') + '</select>' +
+        (q.hintBook && q.hintBook.lesson ? '<div class="tp-note">📖 التلميح منقول من كتاب الطالبة: ' + esc(q.hintBook.lesson) + (q.hintBook.page ? ' · ص ' + q.hintBook.page : '') + ' · المعنى المبسّط: ' + esc(q.hintBook.explain) + '</div>' : '<div class="tp-warn">التلميح من إعداد اللعبة؛ لا يوجد نص كتاب لهذا الدرس في الملفات المرفوعة.</div>') +
+        field(q, o, 'hint', 'التلميح (نص من الكتاب)') + field(q, o, 'correctiveExplanation', 'تفسير التصحيح النهائي') + field(q, o, 'example', 'مثال تطبيقي قصير (اختياري – غير موجود في المرجع)') +
         '<div class="tp-row" style="justify-content:flex-start;margin-top:8px"><button class="btn btn-gold btn-sm" data-act="save">حفظ تعديلات السؤال</button><button class="btn btn-glass btn-sm" data-act="restore">استعادة نص المرجع</button><span class="tp-note" data-msg></span></div></details>';
     });
     html += '<div class="tp-row" style="justify-content:flex-start"><button class="btn btn-glass btn-sm" id="t-bank-json">تنزيل البنك بعد التعديل (JSON)</button></div>';
@@ -222,10 +225,12 @@
         var id = d.dataset.id, all = G.LS.get(G.KEYS.overrides, {});
         if (b.dataset.act === 'restore') { delete all[id]; G.LS.set(G.KEYS.overrides, all); G.reloadBank(); renderBank(); return; }
         var o = window.TOK_BANK.filter(function (x) { return x.questionId === id; })[0], ov = { distractorFeedback: {} };
+        var meta = (window.TOK_META || {})[id] || {}, dsel = d.querySelector('select[data-f="difficulty"]');
+        if (dsel && dsel.value !== (meta.difficulty || 'medium')) ov.difficulty = dsel.value;
         d.querySelectorAll('textarea').forEach(function (t) {
           var f = t.dataset.f, v = t.value.trim();
           if (f[0] === 'd') { var k = f.slice(1); if (v !== (o.distractorFeedback[k] || '')) ov.distractorFeedback[k] = v; }
-          else if (v !== (o[f] || '')) ov[f] = v;
+          else if (v !== ((f === 'hint' && meta.hint) ? meta.hint : (o[f] || ''))) ov[f] = v;
         });
         if (!Object.keys(ov.distractorFeedback).length) delete ov.distractorFeedback;
         if (Object.keys(ov).length) all[id] = ov; else delete all[id];
@@ -239,7 +244,8 @@
     };
   }
   function field(q, o, f, label) {
-    return '<label>' + label + (q[f] !== o[f] ? ' <span class="edited">معدّل</span>' : '') + '</label><textarea data-f="' + f + '">' + esc(q[f] || '') + '</textarea>';
+    var base = f === 'hint' && window.TOK_META && TOK_META[q.questionId] && TOK_META[q.questionId].hint ? TOK_META[q.questionId].hint : o[f];
+    return '<label>' + label + (q[f] !== base ? ' <span class="edited">معدّل</span>' : '') + '</label><textarea data-f="' + f + '">' + esc(q[f] || '') + '</textarea>';
   }
 
   /* ---------- فحص الجودة الآلي ---------- */
@@ -288,6 +294,31 @@
       var s5 = fresh(i); L.useHint(s5); var r5 = L.answer(s5, q, q.correctAnswer);
       add(id, 'صحيحة بعد طلب التلميح ⇐ إتقان مدعوم', r5.kind === 'correct-supported' && r5.pull === 0.5);
     });
+    // التلميحات: من نص الكتاب ولا تكشف الإجابة
+    function norm(x) { return String(x || '').replace(/[\u064B-\u0652ـ«»"().،,:؛]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim(); }
+    bank.forEach(function (q) {
+      var h = norm(q.hint), hb = q.hintBook;
+      add(q.questionId, 'التلميح موجود', !!h);
+      if (q.questionType === 'mcq') {
+        var ans = norm(q.options[q.correctAnswer]), words = ans.split(' ').filter(function (w) { return w.length > 3; });
+        var hit = words.filter(function (w) { return h.indexOf(w) >= 0; }).length;
+        add(q.questionId, 'التلميح لا يكشف نص الإجابة الصحيحة', h.indexOf(ans) < 0 && (!words.length || hit / words.length < 0.6), 'تطابق ' + hit + '/' + words.length);
+      }
+      if (hb && hb.lesson) add(q.questionId, 'تلميح الكتاب له درس ومعنى مبسّط', !!hb.explain && !!hb.art);
+      add(q.questionId, 'مستوى صعوبة صالح', L.LEVELS.indexOf(q.difficulty) >= 0);
+    });
+    // موازنة الصعوبة بين الفريقين
+    var seeds = [0.11, 0.37, 0.73, 0.91], balancedOk = true, pairsOk = true, coverOk = true;
+    seeds.forEach(function (sd) {
+      var x = sd; function rnd() { x = (x * 9301 + 49297) % 233280 / 233280; return x; }
+      var g0 = L.newGame(bank, { balanced: true }, 'SELFTEST', rnd), load = L.difficultyLoad(g0, bank);
+      if (load.blue.stars !== load.red.stars || load.blue.mcq !== load.red.mcq) balancedOk = false;
+      for (var k = 0; k + 1 < g0.order.length; k += 2) { var a = bank[g0.order[k]], b = bank[g0.order[k + 1]]; if (a.difficulty !== b.difficulty || a.questionType !== b.questionType) pairsOk = false; }
+      if (g0.order.slice().sort(function (a, b) { return a - b; }).join() !== bank.map(function (_, i) { return i; }).join()) coverOk = false;
+    });
+    add('—', 'الترتيب المتوازن: مجموع نجوم الصعوبة متساوٍ للفريقين', balancedOk);
+    add('—', 'كل زوج متتالٍ من النوع والصعوبة نفسيهما', pairsOk);
+    add('—', 'الترتيب المتوازن يشمل الأسئلة العشرين مرة واحدة', coverOk);
     // الحبل والأشواط
     var g = L.newGame(bank, { winTarget: 3 }, 'SELFTEST');
     var w1 = L.applyPull(g, 'blue', 1), w2 = L.applyPull(g, 'blue', 1), w3 = L.applyPull(g, 'blue', 1);

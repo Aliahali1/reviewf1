@@ -130,13 +130,14 @@
       <div class="q-card">
         <div class="q-head">
           <span class="q-type" id="q-type">اختيار من متعدد</span>
+          <span class="q-diff" id="q-diff"></span>
           <span class="q-attempt" id="q-attempt">المحاولة الأولى</span>
         </div>
         <p class="q-text" id="q-text"></p>
         <pre class="q-code" id="q-code" dir="ltr" hidden></pre>
         <p class="q-follow" id="q-follow" hidden></p>
         <div class="q-wait" id="q-wait" hidden><div class="q-wait-ring"><span id="q-wait-n">3</span></div><b>اقرئي السؤال جيداً… الخيارات بعد لحظات</b></div>
-        <div class="q-hint" id="q-hint" hidden><img src="assets/sprites/robotface3.webp" alt=""><span></span></div>
+        <div class="q-hint" id="q-hint" hidden></div>
       </div>
       <div class="answers" id="answers"></div>
       <div class="q-tools">
@@ -164,6 +165,10 @@
       <div class="medal-label" id="medal-label">نقطة تعلم +1</div>
       <div class="medal-concept" id="medal-concept"></div>
     </div>
+
+    <!-- سلسلة إجابات / حافة الطين -->
+    <div class="streak" id="streak" hidden><b>🔥</b><span id="streak-text"></span></div>
+    <div class="danger" id="danger" hidden><b>⚠</b><span id="danger-text"></span></div>
 
     <!-- إعلان الشوط -->
     <div class="bout-banner" id="bout-banner" hidden><small>انتهى الشوط!</small><b id="bout-text"></b></div>
@@ -261,6 +266,8 @@
 
 <script src="js/config.js"></script>
 <script src="js/bank.js"></script>
+<script src="js/hints.js"></script>
+<script src="js/hintart.js"></script>
 <script src="js/logic.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/engine.js"></script>

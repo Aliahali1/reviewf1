@@ -21,23 +21,31 @@
     winTarget: 3,          // عدد الحركات الناجحة لكسب الشوط: 3 أو 5 أو 7
     startTeam: 'blue',
     reviewRound: true,     // جولة الإتقان بعد السؤال العشرين
+    balanced: true,        // ترتيب متوازن: كل فريق يأخذ سؤالاً من النوع والصعوبة نفسيهما في كل زوج
     sound: true,
     voice: false
   };
 
-  var EDITABLE_FIELDS = ['correctFeedback', 'hint', 'correctiveExplanation', 'example'];
+  var EDITABLE_FIELDS = ['correctFeedback', 'hint', 'correctiveExplanation', 'example', 'difficulty'];
+  var LEVELS = ['easy', 'medium', 'hard'];
+  var STARS = { easy: 1, medium: 2, hard: 3 };
 
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
 
   /** يدمج تعديلات المعلمة فوق البنك الأصلي دون المساس بالأصل. */
-  function mergeBank(bank, overrides) {
-    overrides = overrides || {};
+  function mergeBank(bank, overrides, meta) {
+    overrides = overrides || {}; meta = meta || {};
     return bank.map(function (q) {
       var o = overrides[q.questionId];
-      var m = clone(q);
+      var m = clone(q), x = meta[q.questionId];
+      // بيانات اللعبة: الصعوبة + تلميح من نص الكتاب ومصدره
+      m.difficulty = (x && LEVELS.indexOf(x.difficulty) >= 0) ? x.difficulty : (LEVELS.indexOf(m.difficulty) >= 0 ? m.difficulty : 'medium');
+      if (x && x.hint) m.hint = x.hint;
+      m.hintBook = x && x.hintBook ? clone(x.hintBook) : null;
       if (!o) return m;
       EDITABLE_FIELDS.forEach(function (f) {
-        if (typeof o[f] === 'string' && o[f].trim() !== '') m[f] = o[f];
+        if (typeof o[f] === 'string' && o[f].trim() !== '' && (f !== 'difficulty' || LEVELS.indexOf(o[f]) >= 0)) m[f] = o[f];
+        if (f === 'hint' && typeof o.hint === 'string' && o.hint.trim() !== '' && m.hintBook) m.hintBook.edited = true;
       });
       if (o.distractorFeedback) {
         Object.keys(o.distractorFeedback).forEach(function (k) {
@@ -77,9 +85,53 @@
     return { name: name, members: [], knowledge: 0, learning: 0, masteryBonus: 0, bouts: 0, hints: 0, mastered: [], reviewList: [] };
   }
 
-  function newGame(bank, settings, sessionId) {
+  /**
+   * ترتيب متوازن: يقسم الأسئلة إلى أزواج من النوع والصعوبة نفسيهما، فيأخذ كل فريق
+   * سؤالاً من كل زوج (المواقع الزوجية لفريق البداية والفردية للآخر).
+   * الأزواج تتدرج من السهل إلى الصعب وتتناوب بين الاختيار من متعدد والصواب والخطأ.
+   */
+  function balancedOrder(bank, rand) {
+    rand = rand || Math.random;
+    function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rand() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+    var order = [], leftovers = [];
+    LEVELS.forEach(function (lv) {
+      var byType = {};
+      bank.forEach(function (q, i) { if ((q.difficulty || 'medium') === lv) (byType[q.questionType] = byType[q.questionType] || []).push(i); });
+      var types = Object.keys(byType).sort(), pairs = {};
+      types.forEach(function (t) {
+        var a = shuffle(byType[t]); pairs[t] = [];
+        for (var k = 0; k + 1 < a.length; k += 2) pairs[t].push([a[k], a[k + 1]]);
+        if (a.length % 2) leftovers.push(a[a.length - 1]);
+      });
+      // تناوب أنواع الأزواج داخل المستوى
+      var start = rand() < 0.5 ? 0 : 1, more = true, n = 0;
+      while (more) {
+        more = false;
+        for (var ti = 0; ti < types.length; ti++) {
+          var t = types[(ti + start + n) % types.length];
+          if (pairs[t].length) { order.push.apply(order, pairs[t].shift()); more = true; }
+        }
+        n++;
+      }
+    });
+    // ما لا يكتمل زوجه يُضاف آخراً في أزواج مختلطة بالترتيب الأصلي
+    leftovers.sort(function (a, b) { return a - b; });
+    return order.concat(leftovers);
+  }
+
+  /** مجموع نجوم الصعوبة التي واجهها كل فريق في الجولة الرئيسة. */
+  function difficultyLoad(st, bank) {
+    var load = { blue: { stars: 0, easy: 0, medium: 0, hard: 0, mcq: 0, tf: 0 }, red: { stars: 0, easy: 0, medium: 0, hard: 0, mcq: 0, tf: 0 } };
+    st.order.forEach(function (qi, pos) {
+      var q = bank[qi], t = pos % 2 === 0 ? st.settings.startTeam : other(st.settings.startTeam), d = q.difficulty || 'medium';
+      load[t].stars += STARS[d]; load[t][d]++; load[t][q.questionType]++;
+    });
+    return load;
+  }
+
+  function newGame(bank, settings, sessionId, rand) {
     settings = Object.assign(clone(DEFAULT_SETTINGS), settings || {});
-    var order = bank.map(function (_, i) { return i; });
+    var order = settings.balanced ? balancedOrder(bank, rand) : bank.map(function (_, i) { return i; });
     return {
       v: 2,
       sessionId: sessionId || ('TUG-' + Date.now()),
@@ -311,7 +363,7 @@
   }
 
   var api = {
-    STATUS: STATUS, DEFAULT_SETTINGS: DEFAULT_SETTINGS, mergeBank: mergeBank, validateBank: validateBank,
+    STATUS: STATUS, DEFAULT_SETTINGS: DEFAULT_SETTINGS, LEVELS: LEVELS, STARS: STARS, balancedOrder: balancedOrder, difficultyLoad: difficultyLoad, mergeBank: mergeBank, validateBank: validateBank,
     newGame: newGame, currentTeam: currentTeam, currentIndex: currentIndex, useHint: useHint, answer: answer,
     applyPull: applyPull, advance: advance, beginReview: beginReview, summarize: summarize, winner: winner,
     other: other, toCSV: toCSV, clone: clone

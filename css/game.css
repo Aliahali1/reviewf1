@@ -151,8 +151,8 @@ button{font-family:inherit;cursor:pointer}
 .q-attempt{background:rgba(255,210,74,.18);color:var(--gold)}
 .q-attempt.second{background:var(--amber);color:#3d1f00;animation:bump .6s}
 .q-text{margin:0;font-size:33px;font-weight:800;line-height:1.45;text-align:center}
-.q-hint{display:flex;gap:10px;align-items:center;margin-top:8px;background:rgba(255,210,74,.14);border:2px dashed rgba(255,210,74,.6);border-radius:14px;padding:6px 12px;font-size:22px;font-weight:700;color:#fff2c4}
-.q-hint img{width:44px;height:44px;border-radius:50%;object-fit:cover}
+.q-hint{margin-top:8px}
+
 .answers{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 .answers.tf{grid-template-columns:1fr 1fr;padding:0 160px}
 .ans{position:relative;display:flex;align-items:center;gap:14px;text-align:right;padding:9px 16px;border-radius:20px;border:3px solid rgba(255,255,255,.75);background:linear-gradient(180deg,#ffffff,#e5ecff);color:#13224a;font-size:22px;font-weight:800;line-height:1.3;box-shadow:0 6px 0 #8aa0d6,0 10px 22px rgba(0,0,0,.35);transition:transform .12s,box-shadow .12s,background .2s;min-height:66px;animation:ansIn .5s cubic-bezier(.2,1.4,.4,1) both}
@@ -362,3 +362,40 @@ button{font-family:inherit;cursor:pointer}
 .rp-members{font-size:15px;color:var(--muted);font-weight:700;margin:-4px 0 6px}
 .fb-ref{margin-top:6px}
 .code-inline{font-family:'IBM Plex Mono',Consolas,monospace;background:rgba(255,255,255,.12);padding:0 8px;border-radius:8px;unicode-bidi:isolate}
+
+/* ---------- v2.2: تلميح مصوَّر من الكتاب ---------- */
+.hint-card{display:flex;gap:16px;align-items:stretch;text-align:right}
+.hc-art{flex:0 0 190px;background:linear-gradient(160deg,#1d2a5c,#101838);border-radius:16px;padding:8px;box-shadow:inset 0 0 0 2px rgba(255,210,74,.45)}
+.hc-art svg{width:100%;height:100%;display:block}
+.hc-body{flex:1;min-width:0}
+.hc-src{display:inline-block;font-size:16px;font-weight:900;padding:2px 12px;border-radius:999px;background:#e8ecf8;color:#41507e;margin-bottom:4px}
+.hc-src.book{background:#ffe9a8;color:#6a4600}
+.hc-quote{margin:2px 0 6px;font-size:23px;line-height:1.55;font-weight:700}
+.hc-mean{margin:0;font-size:20px;line-height:1.5;font-weight:600;color:#0e6b4a}
+.hc-mean b{color:#0a5a3d}
+.hint-card.compact{background:rgba(255,210,74,.12);border:2px dashed rgba(255,210,74,.6);border-radius:16px;padding:8px 10px;color:#fff2c4}
+.hint-card.compact .hc-art{flex-basis:130px}
+.hint-card.compact .hc-quote{font-size:19px;color:#fff2c4;margin:0 0 2px}
+.hint-card.compact .hc-mean{font-size:17px;color:#9ff0c9}
+.hint-card.compact .hc-mean b{color:#5ee0a0}
+.hint-card.compact .hc-src{font-size:14px}
+.q-hint.pop .hint-card{animation:popIn .6s cubic-bezier(.2,1.6,.4,1)}
+/* مستوى الصعوبة */
+.q-head{gap:10px}
+.q-diff{margin-inline-start:auto;font-weight:900;font-size:17px;padding:3px 12px;border-radius:10px;letter-spacing:1px;background:rgba(255,255,255,.1);color:#ffd34d}
+.q-diff i{font-style:normal;opacity:.25}
+.q-diff.easy{color:#5ee0a0}.q-diff.hard{color:#ff8a6e}
+/* عدّ تنازلي نابض */
+#q-wait-n.pop{animation:cdPop .9s ease-out}
+@keyframes cdPop{0%{transform:scale(1.9);color:#ffd34d}60%{transform:scale(1)}100%{transform:scale(1)}}
+/* سلسلة الإجابات وحافة الطين */
+.streak,.danger{position:absolute;left:50%;transform:translateX(-50%);z-index:14;display:flex;gap:12px;align-items:center;font-family:var(--f-display);font-weight:800;border-radius:999px;padding:8px 30px;pointer-events:none}
+.streak{top:150px;font-size:40px;color:#fff;background:linear-gradient(90deg,#ff7a18,#ffb800);box-shadow:0 0 40px rgba(255,150,0,.8)}
+.streak.blue{background:linear-gradient(90deg,#1f6fff,#3fe3ff)}.streak.red{background:linear-gradient(90deg,#ff2d55,#ff8a3d)}
+.streak.go{animation:streakIn 2.6s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes streakIn{0%{opacity:0;transform:translateX(-50%) scale(.3)}15%{opacity:1;transform:translateX(-50%) scale(1.1)}25%{transform:translateX(-50%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-30px)}}
+.danger{top:500px;font-size:24px;color:#fff;background:rgba(120,60,20,.85);border:3px solid #ffb35c;animation:dangerPulse 1s ease-in-out infinite}
+.danger.blue{border-color:#4da3ff}.danger.red{border-color:#ff5a6e}
+@keyframes dangerPulse{0%,100%{box-shadow:0 0 0 rgba(255,140,60,0)}50%{box-shadow:0 0 34px rgba(255,140,60,.9)}}
+.streak[hidden],.danger[hidden]{display:none}
+.danger.red{left:330px}.danger.blue{left:1270px}

@@ -4,8 +4,9 @@ const ctx = { window: {}, console, sessionStorage: { getItem() {} }, document: {
 ctx.globalThis = ctx; vm.createContext(ctx);
 const root = path.join(__dirname, '..');
 vm.runInContext(fs.readFileSync(path.join(root, 'js/bank.js'), 'utf8').replace(/window\./g, 'globalThis.'), ctx);
+vm.runInContext(fs.readFileSync(path.join(root, 'js/hints.js'), 'utf8').replace(/window\./g, 'globalThis.'), ctx);
 vm.runInContext(fs.readFileSync(path.join(root, 'js/logic.js'), 'utf8'), ctx);
-const L = ctx.TOK || ctx.window.TOK, bank = ctx.TOK_BANK;
+const L = ctx.TOK || ctx.window.TOK, bank = L.mergeBank(ctx.TOK_BANK, {}, ctx.TOK_META);
 // استخراج runSelfTest من teacher.js وتشغيله دون واجهة
 const src = fs.readFileSync(path.join(root, 'js/teacher.js'), 'utf8');
 const fn = src.slice(src.indexOf('function runSelfTest'), src.indexOf('window.TOK_RUN_SELFTEST'));

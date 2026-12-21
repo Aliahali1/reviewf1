@@ -54,6 +54,13 @@
   }
 
   var rope = { off: 0, target: 0, from: 0, t0: 0, dur: 1, ease: 'back', tension: 0, unit: 230 / 3 };
+  // شدّ مستمر: الحبل لا يسكن أبداً؛ الفريقان يتجاذبان دائماً
+  var tug = { amp: 5, struggle: false, beat: 0, danger: null, lean: { blue: 0, red: 0 } };
+  function struggle(on) {
+    tug.struggle = !!on; tug.amp = on ? 14 : 5;
+    if (!on) { ['blue', 'red'].forEach(function (t) { if (crew[t].front.pose === 'pull' || crew[t].front.pose === 'balance') setPose(t, 'grip'); }); }
+  }
+  function setDanger(team) { tug.danger = team || null; }
   function setUnit(winTarget) { rope.unit = 235 / winTarget; }
 
   function ease(t, kind) {
@@ -73,18 +80,32 @@
       if (t >= 1) rope.off = rope.target;
     }
     var jit = rope.tension ? (Math.sin(now / 28) * rope.tension) : 0;
+    // تأرجح الشد المستمر (موجتان متداخلتان) + نبض «هيلا هوب» أثناء التحدي
+    var sway = Math.sin(now / 610) * tug.amp + Math.sin(now / 237) * tug.amp * 0.35;
+    if (tug.struggle) {
+      var beat = Math.floor(now / (520 * Math.max(SPEED, 0.5)));
+      if (beat !== tug.beat) {
+        tug.beat = beat;
+        var lead = beat % 2 ? 'blue' : 'red';
+        setPose(lead, 'pull'); setPose(lead === 'blue' ? 'red' : 'blue', 'balance');
+        tug.lean[lead] = 1; tug.lean[lead === 'blue' ? 'red' : 'blue'] = -0.5;
+      }
+      sway += (tug.beat % 2 ? 1 : -1) * 7;
+    } else { tug.lean.blue *= 0.9; tug.lean.red *= 0.9; }
+    jit += sway;
     var pts = {};
     ['blue', 'red'].forEach(function (t) {
       ['back', 'front'].forEach(function (s) {
         var c = crew[t][s], sp = SPR[c.pose], k = SIZE[s];
         var w = sp.w * k, h = sp.h * k;
-        var ax = ANCHOR[t][s] + rope.off + c.dx + (s === 'front' ? jit : jit * 0.6);
+        var shiver = tug.danger === t ? Math.sin(now / 35 + (s === 'back' ? 1 : 0)) * 3 : 0;
+        var ax = ANCHOR[t][s] + rope.off + c.dx + (s === 'front' ? jit : jit * 0.6) + shiver;
         var left = t === 'blue' ? ax : ax - w;
         var top = BASE[s] - h + c.dy;
         var breathe = 1 + Math.sin(now / 420 + (t === 'blue' ? 0 : 1.7) + (s === 'back' ? 0.9 : 0)) * 0.008;
         c.el.style.width = w + 'px'; c.el.style.height = h + 'px';
         c.el.style.transform = 'translate(' + left.toFixed(1) + 'px,' + top.toFixed(1) + 'px)' +
-          (t === 'red' ? ' scaleX(-1)' : '') + ' rotate(' + c.rot + 'deg) scaleY(' + breathe.toFixed(4) + ')';
+          (t === 'red' ? ' scaleX(-1)' : '') + ' rotate(' + (c.rot + (c.pose === 'mud' || c.pose === 'celebrate' ? 0 : tug.lean[t] * (s === 'front' ? 3 : 2))).toFixed(2) + 'deg) scaleY(' + breathe.toFixed(4) + ')';
         if (sp.rope != null) pts[t + s] = { x: ax + (t === 'blue' ? 6 : -6), y: top + h * sp.rope };
         c.box = { x: left, y: top, w: w, h: h };
       });
@@ -225,20 +246,41 @@
   var feet = function (t, s) { var b = crew[t][s].box || { x: 0, y: 0, w: 0, h: 0 }; return { x: b.x + b.w / 2, y: b.y + b.h - 8 }; };
 
   async function pullAnim(team, toSteps, half) {
-    var other = team === 'blue' ? 'red' : 'blue';
+    var other = team === 'blue' ? 'red' : 'blue', dir = team === 'blue' ? 1 : -1;
+    struggle(false);
     rope.tension = 3;
     SFX.play('creak');
-    await wait(380);
+    // «هيلا… هوب!»: شدتان قصيرتان ثم الشدة الكبرى
+    var base = rope.target / rope.unit;
+    for (var h = 0; h < (half ? 1 : 2); h++) {
+      setPose(team, 'pull'); setPose(other, 'balance'); SFX.play('heave');
+      moveRope(base + dir * 0.12 * (h + 1), 180, 'out'); tug.lean[team] = 1.4; tug.lean[other] = -1;
+      await wait(220);
+      setPose(team, 'grip'); setPose(other, 'grip');
+      moveRope(base + dir * 0.04, 160, 'out');
+      await wait(170);
+    }
     setPose(team, 'pull'); setPose(other, 'balance');
-    rope.tension = 1.2;
-    SFX.play('pull');
+    rope.tension = 1.2; tug.lean[team] = 1.8; tug.lean[other] = -1.4;
+    SFX.play('pull'); SFX.swell(half ? 0.25 : 0.45, 1.8);
     moveRope(toSteps, half ? 800 : 1000, 'back');
     ['front', 'back'].forEach(function (s) {
       var f = feet(team, s);
       emit('dust', f.x, f.y, half ? 10 : 18, { colors: ['rgba(214,190,140,.9)', 'rgba(170,140,95,.8)'], speed: 3, size: 10, gravity: -0.02, decay: 0.02, w: 60 });
     });
     shake(300, half ? 4 : 8);
-    await wait(half ? 900 : 1150);
+    if (!half) {
+      // المنافسة الأمامية تتعثر وتكاد تسقط ثم تستعيد توازنها
+      await wait(260);
+      var of = crew[other].front;
+      of.rot = (other === 'blue' ? -1 : 1) * 16; of.dy = 16; of.dx = -dir * 18;
+      SFX.play('stumble');
+      var fo = feet(other, 'front');
+      emit('dust', fo.x, fo.y, 22, { colors: ['rgba(214,190,140,.9)', 'rgba(150,120,80,.85)'], speed: 4, size: 12, gravity: -0.03, decay: 0.022, w: 80 });
+      await wait(560);
+      of.rot = 0; of.dy = 0; of.dx = 0;
+      await wait(330);
+    } else await wait(900);
     rope.tension = 0;
     setPose(other, 'grip');
     await wait(250);
@@ -255,14 +297,24 @@
     // سقوط في الطين
     var lf = crew[loser].front;
     setPose(loser, 'mud', 'front');
-    lf.dx = (winner === 'blue' ? 353 : -353) - rope.target; lf.dy = -18;
-    rope.tension = 0;
+    lf.dx = (winner === 'blue' ? 400 : -400) - rope.target; lf.dy = -18;
+    rope.tension = 0; setDanger(null); struggle(false);
     SFX.play('splash'); shake(600, 18);
     var mx = 800, my = 800;
     emit('mud', mx, my, 70, { colors: ['#5b3a1c', '#6e4722', '#7f5530', '#4a2e15'], speed: 13, size: 11, gravity: 0.45, spread: Math.PI * 0.9, decay: 0.012, w: 160 });
     emit('ring', mx, my + 20, 2, { colors: ['rgba(120,80,40,.6)'], speed: 0, size: 260, gravity: 0, decay: 0.02 });
     focus(mx, 700, 1.12);
-    await wait(500);
+    await wait(420);
+    // الزميلة الخلفية تُسحب أيضاً وتنزلق فوق الطين
+    var lb = crew[loser].back;
+    lb.rot = (loser === 'blue' ? -1 : 1) * 24; lb.dx = (winner === 'blue' ? 1 : -1) * 120;
+    SFX.play('stumble');
+    await wait(260);
+    setPose(loser, 'mud', 'back'); lb.rot = 0;
+    lb.dx = (winner === 'blue' ? 415 : -415) - rope.target; lb.dy = 30;
+    SFX.play('splash'); shake(400, 12);
+    emit('mud', mx + (winner === 'blue' ? -60 : 60), my + 20, 45, { colors: ['#5b3a1c', '#6e4722', '#7f5530'], speed: 11, size: 10, gravity: 0.45, spread: Math.PI * 0.9, decay: 0.014, w: 120 });
+    await wait(300);
     setPose(winner, 'celebrate');
     ['front', 'back'].forEach(function (sl) { crew[winner][sl].dx = -rope.target * 0.75; });
     SFX.play('cheer');
@@ -270,7 +322,7 @@
   }
   async function boutReset() {
     focus(800, 600, 1);
-    ['blue', 'red'].forEach(function (t) { ['front', 'back'].forEach(function (s) { crew[t][s].dx = 0; crew[t][s].dy = 0; }); setPose(t, 'grip'); });
+    ['blue', 'red'].forEach(function (t) { ['front', 'back'].forEach(function (s) { crew[t][s].dx = 0; crew[t][s].dy = 0; crew[t][s].rot = 0; }); setPose(t, 'grip'); });
     moveRope(0, 900, 'out');
     await wait(900);
   }
@@ -300,7 +352,7 @@
 
   window.ENGINE = {
     show: show, setPose: setPose, setUnit: setUnit, moveRope: moveRope, snapRope: snapRope,
-    pullAnim: pullAnim, boutAnim: boutAnim, boutReset: boutReset, burst: burst, emit: emit, confetti: confetti,
+    pullAnim: pullAnim, boutAnim: boutAnim, struggle: struggle, setDanger: setDanger, boutReset: boutReset, burst: burst, emit: emit, confetti: confetti,
     shake: shake, focus: focus, refPose: refPose, typeText: typeText, wait: wait, fit: fit,
     _rope: rope, _crew: crew, setRunning: function (v) { running = v; if (v) requestAnimationFrame(loop); }
   };
