@@ -32,7 +32,7 @@
      كل الصور مرسومة والفتاة تميل إلى اليسار والحبل يخرج من يمينها نحو المنافس:
      الأحمر (يسار الساحة) يُعرض كما هو، والأزرق (يمينها) يُعكس. in = الحافة القريبة من المنتصف، out = الحافة الخارجية. */
   var SPR = {
-    blue: { grip: { w: 236, h: 309, in: 0.42, out: 0.5 }, pull: { w: 251, h: 289, in: 0.335, out: 0.374 }, balance: { w: 252, h: 267, in: 0.37, out: 0.353, loose: true },
+    blue: { grip: { w: 236, h: 309, in: 0.42, out: 0.46, outX: 0.52 }, pull: { w: 251, h: 289, in: 0.335, out: 0.374 }, balance: { w: 252, h: 267, in: 0.37, out: 0.353, loose: true },
       mud: { w: 273, h: 218 }, celebrate: { w: 192, h: 306 }, stand: { w: 173, h: 312 } },
     red: { grip: { w: 236, h: 309, in: 0.418, out: 0.531 }, pull: { w: 251, h: 312, in: 0.382, out: 0.36 }, balance: { w: 252, h: 266, in: 0.37, out: 0.352, loose: true },
       mud: { w: 284, h: 282 }, celebrate: { w: 213, h: 308 }, stand: { w: 184, h: 312 } }
@@ -121,7 +121,7 @@
             var x0 = nx - cx, y0 = h * fy - cy, xr = x0 * cs - y0 * sn, yr = x0 * sn + y0 * cs;
             return { x: left + (t === 'blue' ? cx - xr : cx + xr), y: top + cy + yr };
           };
-          pts[t + s] = { inner: edge(w - 3, sp.in), outer: edge(3, sp.out), loose: !!sp.loose };
+          pts[t + s] = { inner: edge(w - 3, sp.in), outer: edge(sp.outX != null ? w * sp.outX : 3, sp.out), loose: !!sp.loose };
         }
         c.box = { x: left, y: top, w: w, h: h };
       });
@@ -147,33 +147,52 @@
     var sag = 6 - Math.min(5, rope.tension * 2) + Math.sin(now / 600) * 1.2;
     var midX = (rf.x + bf.x) / 2, midY = (rf.y + bf.y) / 2 + sag;
     // الحبل المكشوف: بين اللاعبتين الأماميتين (عبر المنتصف)، وبين كل لاعبة خلفية وزميلتها الأمامية
-    var segs = [[rf, { x: midX, y: midY }, bf]];
-    if (p.redback) segs.push([p.redback.inner, { x: (p.redback.inner.x + p.redfront.outer.x) / 2, y: (p.redback.inner.y + p.redfront.outer.y) / 2 + 3 }, p.redfront.outer]);
-    if (p.blueback) segs.push([p.blueback.inner, { x: (p.blueback.inner.x + p.bluefront.outer.x) / 2, y: (p.blueback.inner.y + p.bluefront.outer.y) / 2 + 3 }, p.bluefront.outer]);
+    var segs = [[rf, { x: midX, y: midY }, bf, 13]];
+    if (p.redback) segs.push([p.redback.inner, { x: (p.redback.inner.x + p.redfront.outer.x) / 2, y: (p.redback.inner.y + p.redfront.outer.y) / 2 + 3 }, p.redfront.outer, 12]);
+    if (p.blueback) segs.push([p.blueback.inner, { x: (p.blueback.inner.x + p.bluefront.outer.x) / 2, y: (p.blueback.inner.y + p.bluefront.outer.y) / 2 + 3 }, p.bluefront.outer, 12]);
     // طرفا الحبل يتدليان خلف اللاعبتين الخلفيتين
     [['redback', -1], ['blueback', 1]].forEach(function (e) {
       var o = p[e[0]] && p[e[0]].outer; if (!o) return;
-      segs.push([o, { x: o.x + e[1] * 55, y: o.y + 14 }, { x: o.x + e[1] * 120, y: o.y + 80 }]);
+      segs.push([o, { x: o.x + e[1] * 55, y: o.y + 14 }, { x: o.x + e[1] * 120, y: o.y + 80 }, 11]);
     });
-    segs.forEach(function (pts) { strokeRope(pts); });
+    segs.forEach(function (sg) { var th = typeof sg[sg.length - 1] === 'number' ? sg.pop() : 13; strokeRope(sg, th); });
     flag(midX, midY, now);
   }
-  function strokeRope(pts) {
+  /* الحبل يُرسم بنقش مأخوذ من حبل الصور نفسها (rope-tile.png) ليكون حبلاً واحداً بنمط واحد */
+  var ropeTile = new Image(); ropeTile.src = 'assets/sprites/rope-tile.png';
+  function samplePath(points) {
+    var out = [points[0]];
+    function quad(p0, c, p1) {
+      var n = Math.max(2, Math.ceil(Math.hypot(p1.x - p0.x, p1.y - p0.y) / 2));
+      for (var i = 1; i <= n; i++) { var t = i / n, u = 1 - t; out.push({ x: u * u * p0.x + 2 * u * t * c.x + t * t * p1.x, y: u * u * p0.y + 2 * u * t * c.y + t * t * p1.y }); }
+    }
+    var cur = points[0];
+    for (var i = 1; i < points.length - 1; i++) {
+      var m = { x: (points[i].x + points[i + 1].x) / 2, y: (points[i].y + points[i + 1].y) / 2 };
+      quad(cur, points[i], m); cur = m;
+    }
+    var l = points[points.length - 1]; quad(cur, { x: (cur.x + l.x) / 2, y: (cur.y + l.y) / 2 }, l);
+    return out;
+  }
+  function strokeRope(pts, th) {
+    th = th || 13;
     // ظل
     rc.save(); rc.translate(0, 70); rc.globalAlpha = 0.18; rc.filter = 'blur(6px)';
-    rc.lineWidth = 18; rc.strokeStyle = '#000'; rc.lineCap = 'round'; ropePath(pts); rc.stroke(); rc.restore();
-    // جسم الحبل بلون حبل الصور وجدائل مائلة
-    rc.lineCap = 'round'; rc.lineJoin = 'round';
-    rc.lineWidth = 14; rc.strokeStyle = '#5a3b1b'; ropePath(pts); rc.stroke();
-    rc.lineWidth = 10; rc.strokeStyle = '#b07f44'; ropePath(pts); rc.stroke();
-    rc.lineCap = 'butt';
-    rc.lineWidth = 10; rc.strokeStyle = 'rgba(232,196,134,.95)'; rc.setLineDash([3, 5]); rc.lineDashOffset = -rope.off * 0.9;
-    ropePath(pts); rc.stroke();
-    rc.lineWidth = 10; rc.strokeStyle = 'rgba(90,59,27,.55)'; rc.setLineDash([1.5, 6.5]); rc.lineDashOffset = -rope.off * 0.9 - 4;
-    ropePath(pts); rc.stroke(); rc.setLineDash([]);
-    rc.lineCap = 'round';
-    rc.lineWidth = 2; rc.strokeStyle = 'rgba(255,236,200,.35)';
-    rc.save(); rc.translate(0, -3); ropePath(pts); rc.stroke(); rc.restore();
+    rc.lineWidth = th + 4; rc.strokeStyle = '#000'; rc.lineCap = 'round'; ropePath(pts); rc.stroke(); rc.restore();
+    if (!ropeTile.complete || !ropeTile.naturalWidth) {
+      rc.lineCap = 'round'; rc.lineWidth = th; rc.strokeStyle = '#b07f44'; ropePath(pts); rc.stroke(); return;
+    }
+    var tw = ropeTile.naturalWidth, tht = ropeTile.naturalHeight, k = th / tht, sp = samplePath(pts);
+    var d = -rope.off;   // يتحرك النقش مع الحبل عند الشد
+    for (var i = 1; i < sp.length; i++) {
+      var a = sp[i - 1], b = sp[i], len = Math.hypot(b.x - a.x, b.y - a.y);
+      if (len < 0.01) continue;
+      var u = ((Math.floor(d / k) % tw) + tw) % tw;
+      rc.save(); rc.translate(a.x, a.y); rc.rotate(Math.atan2(b.y - a.y, b.x - a.x));
+      rc.drawImage(ropeTile, u, 0, 1, tht, -0.3, -th / 2, len + 0.8, th);
+      rc.restore();
+      d += len;
+    }
   }
   // شريط المنتصف الأحمر
   function flag(fx, fy, now) {
