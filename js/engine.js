@@ -37,6 +37,9 @@
     red: { grip: { w: 236, h: 309, in: 0.418, out: 0.531 }, pull: { w: 251, h: 312, in: 0.382, out: 0.36 }, balance: { w: 252, h: 266, in: 0.37, out: 0.352, loose: true },
       mud: { w: 284, h: 282 }, celebrate: { w: 213, h: 308 }, stand: { w: 184, h: 312 } }
   };
+  /* مسار الحبل داخل كل صورة (مقيس من الصور نفسها): نقاط من الحافة الخارجية إلى الداخلية، نسبةً للعرض والارتفاع */
+  var ENGINE_DEBUG = {};
+  var ROPE = {"blue-grip": [[0.551, 0.453], [0.712, 0.437], [0.771, 0.439], [0.831, 0.431], [0.89, 0.429], [0.949, 0.422], [0.992, 0.421]], "blue-pull": [[0.012, 0.374], [0.15, 0.372], [0.661, 0.356], [0.749, 0.339], [0.789, 0.342], [0.845, 0.341], [0.9, 0.34], [0.956, 0.337], [0.992, 0.337]], "red-grip": [[0.551, 0.443], [0.712, 0.43], [0.771, 0.441], [0.831, 0.431], [0.89, 0.427], [0.949, 0.423], [0.992, 0.419]], "red-pull": [[0.012, 0.42], [0.17, 0.414], [0.661, 0.378], [0.749, 0.391], [0.789, 0.387], [0.845, 0.387], [0.9, 0.385], [0.956, 0.384], [0.992, 0.382]]};
   var SIZE = { front: 1.12, back: 0.95 };            // مقياس الارتفاع نسبةً للأبعاد الأصلية
   var BASE = { front: 872, back: 842 };              // خط الأرض
   var ANCHOR = { blue: { front: 1000, back: 1335 }, red: { front: 600, back: 265 } };
@@ -45,7 +48,8 @@
     crew[t] = {};
     ['front', 'back'].forEach(function (s) {
       var el = document.querySelector('.g[data-team="' + t + '"][data-slot="' + s + '"]');
-      crew[t][s] = { el: el, pose: 'grip', dx: 0, dy: 0, rot: 0 };
+      var hand = document.querySelector('.g.hand[data-hand="' + t + '"][data-slot="' + s + '"]');
+      crew[t][s] = { el: el, hand: hand, pose: 'grip', dx: 0, dy: 0, rot: 0 };
     });
   });
 
@@ -55,6 +59,11 @@
       if (c.pose === pose) return;
       c.pose = pose;
       c.el.src = 'assets/sprites/' + team + '-' + pose + '.webp';
+      if (c.hand) {
+        var has = !!ROPE[team + '-' + pose];
+        c.hand.hidden = !has;
+        if (has) c.hand.src = 'assets/sprites/' + team + '-' + pose + '-hands.webp';
+      }
     });
   }
 
@@ -114,6 +123,7 @@
         var deg = c.rot - (c.pose === 'mud' || c.pose === 'celebrate' ? 0 : tug.lean[t] * (s === 'front' ? 3 : 2));
         c.el.style.transform = 'translate(' + left.toFixed(1) + 'px,' + top.toFixed(1) + 'px)' +
           (t === 'blue' ? ' scaleX(-1)' : '') + ' rotate(' + deg.toFixed(2) + 'deg) scaleY(' + breathe.toFixed(4) + ')';
+        if (c.hand && !c.hand.hidden) { c.hand.style.width = c.el.style.width; c.hand.style.height = c.el.style.height; c.hand.style.transform = c.el.style.transform; }
         if (sp.in != null) {
           // نقطتا الحبل عند حافتي الصورة بعد الدوران، ليمر الحبل المرسوم في يدي الطالبة تماماً
           var rad = deg * Math.PI / 180, cs = Math.cos(rad), sn = Math.sin(rad), cx = w / 2, cy = h / 2;
@@ -121,7 +131,9 @@
             var x0 = nx - cx, y0 = h * fy - cy, xr = x0 * cs - y0 * sn, yr = x0 * sn + y0 * cs;
             return { x: left + (t === 'blue' ? cx - xr : cx + xr), y: top + cy + yr };
           };
-          pts[t + s] = { inner: edge(w - 3, sp.in), outer: edge(sp.outX != null ? w * sp.outX : 3, sp.out), loose: !!sp.loose };
+          var line = ROPE[t + '-' + c.pose];
+          pts[t + s] = { inner: edge(w - 3, sp.in), outer: edge(sp.outX != null ? w * sp.outX : 3, sp.out), loose: !!sp.loose,
+            line: line ? line.map(function (q) { return edge(q[0] * w, q[1]); }) : null };
         }
         c.box = { x: left, y: top, w: w, h: h };
       });
@@ -143,20 +155,22 @@
   function drawRope(p, now) {
     rc.clearRect(0, 0, W, H);
     if (!p.bluefront || !p.redfront) return;
-    var rf = p.redfront.inner, bf = p.bluefront.inner;
+    // حبل واحد متصل: من طرفه خلف الحمراء الخلفية، عبر قبضات الطالبات الأربع، إلى طرفه خلف الزرقاء الخلفية
+    function girl(g, reverse) {
+      if (!g) return [];
+      var l = g.line ? g.line.slice() : [g.outer, g.inner];
+      return reverse ? l.reverse() : l;
+    }
+    var red = girl(p.redback).concat(girl(p.redfront)), blue = girl(p.bluefront, true).concat(girl(p.blueback, true));
+    var rf = red[red.length - 1], bf = blue[0];
     var sag = 6 - Math.min(5, rope.tension * 2) + Math.sin(now / 600) * 1.2;
-    var midX = (rf.x + bf.x) / 2, midY = (rf.y + bf.y) / 2 + sag;
-    // الحبل المكشوف: بين اللاعبتين الأماميتين (عبر المنتصف)، وبين كل لاعبة خلفية وزميلتها الأمامية
-    var segs = [[rf, { x: midX, y: midY }, bf, 13]];
-    if (p.redback) segs.push([p.redback.inner, { x: (p.redback.inner.x + p.redfront.outer.x) / 2, y: (p.redback.inner.y + p.redfront.outer.y) / 2 + 3 }, p.redfront.outer, 12]);
-    if (p.blueback) segs.push([p.blueback.inner, { x: (p.blueback.inner.x + p.bluefront.outer.x) / 2, y: (p.blueback.inner.y + p.bluefront.outer.y) / 2 + 3 }, p.bluefront.outer, 12]);
-    // طرفا الحبل يتدليان خلف اللاعبتين الخلفيتين
-    [['redback', -1], ['blueback', 1]].forEach(function (e) {
-      var o = p[e[0]] && p[e[0]].outer; if (!o) return;
-      segs.push([o, { x: o.x + e[1] * 55, y: o.y + 14 }, { x: o.x + e[1] * 120, y: o.y + 80 }, 11]);
-    });
-    segs.forEach(function (sg) { var th = typeof sg[sg.length - 1] === 'number' ? sg.pop() : 13; strokeRope(sg, th); });
-    flag(midX, midY, now);
+    var mid = { x: (rf.x + bf.x) / 2, y: (rf.y + bf.y) / 2 + sag };
+    var r0 = red[0], b1 = blue[blue.length - 1];
+    var tailR = [{ x: r0.x - 300, y: r0.y + 120 }, { x: r0.x - 240, y: r0.y + 46 }, { x: r0.x - 170, y: r0.y + 6 }, { x: r0.x - 90, y: r0.y + 1 }], tailB = [{ x: b1.x + 90, y: b1.y + 1 }, { x: b1.x + 170, y: b1.y + 6 }, { x: b1.x + 240, y: b1.y + 46 }, { x: b1.x + 300, y: b1.y + 120 }];
+    var all = tailR.concat(red, [mid], blue, tailB);
+    strokeRope(all, 12);
+    ENGINE_DEBUG.last = { path: samplePath(all), pts: p };
+    flag(mid.x, mid.y, now);
   }
   /* الحبل يُرسم بنقش مأخوذ من حبل الصور نفسها (rope-tile.png) ليكون حبلاً واحداً بنمط واحد */
   var ropeTile = new Image(); ropeTile.src = 'assets/sprites/rope-tile.png';
@@ -411,6 +425,6 @@
     show: show, setPose: setPose, setUnit: setUnit, moveRope: moveRope, snapRope: snapRope,
     pullAnim: pullAnim, boutAnim: boutAnim, struggle: struggle, react: react, setDanger: setDanger, boutReset: boutReset, burst: burst, emit: emit, confetti: confetti,
     shake: shake, focus: focus, refPose: refPose, typeText: typeText, wait: wait, fit: fit,
-    _rope: rope, _crew: crew, setRunning: function (v) { running = v; if (v) requestAnimationFrame(loop); }
+    _rope: rope, _crew: crew, _debug: ENGINE_DEBUG, _ROPE: ROPE, setRunning: function (v) { running = v; if (v) requestAnimationFrame(loop); }
   };
 })();
