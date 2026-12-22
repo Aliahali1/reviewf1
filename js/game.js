@@ -256,7 +256,6 @@
     document.querySelectorAll('#answers .ans').forEach(function (b) { b.disabled = true; });
     btn.classList.add('picked'); SFX.play('select');
     E.struggle(false); SFX.stop('drumroll', 200);
-    E.react(L.currentTeam(st), 'ready');
     await E.wait(450);
     var prevRope = st.rope;
     var res = L.answer(st, cq, i);
@@ -284,7 +283,6 @@
     }
 
     btn.classList.add('bad'); SFX.play('soft');
-    E.react(res.team, 'miss');
     if (st.phase === 'main') streak = { team: null, n: 0 };
     E.refPose('think');
     if (res.kind === 'wrong-first') {

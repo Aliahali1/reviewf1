@@ -4,5 +4,5 @@
  */
 window.TOK_CONFIG = {
   BACKEND_URL: 'https://script.google.com/macros/s/AKfycbxbQ-ei6TS3JbhL5ydtliEn3zP2RZtb_NI0vMdXONirI_9sqLxQKZ0wlSoWtEj9RF5T/exec',
-  VERSION: '2.2.2'
+  VERSION: '2.2.0'
 };
